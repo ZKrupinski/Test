@@ -76,3 +76,41 @@ function fixture(){
  await f.run(2500);assert.equal(overlay.hidden,true,'Repeated stage visit remains bounded');
  console.log('PASS: initial title unchanged; stage entry holds 2500 ms after completed loading; ordinary menu remains 550 ms; repeat stages safe');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const choice=html.slice(html.indexOf('function stageDiscoverySpecies('),html.indexOf('// Prepare every possible resident before revealing a scene'));
+const local={species:[
+ {id:'other',habitat:1,rarity:'COMMON'}, {id:'archived',habitat:2,rarity:'COMMON',archivedVisualDuplicate:true},
+ {id:'special',habitat:2,rarity:'COMMON',specialCreature:true}, {id:'common',habitat:2,rarity:'COMMON'},
+ {id:'uncommon',habitat:2,rarity:'UNCOMMON'}, {id:'rare',habitat:2,rarity:'RARE'}
+],save:{owned:{}}};
+vm.runInNewContext(choice,local);
+assert.equal(local.stageDiscoverySpecies(2).id,'common');
+local.save.owned.common=1;
+assert.equal(local.stageDiscoverySpecies(2).id,'uncommon');
+local.save.owned.uncommon=1;
+assert.equal(local.stageDiscoverySpecies(2).id,'rare');
+local.save.owned.rare=1;
+assert.equal(local.stageDiscoverySpecies(2),null,'Fully discovered habitat does not display a clue');
+const menu=fs.readFileSync(__dirname+'/menu-loading.js','utf8');
+const drawn=[],labels=[],scales=[];
+const ctx={save(){},restore(){},beginPath(){},roundRect(){},fill(){},stroke(){},
+ translate(){},scale(x,y){scales.push([x,y]);},drawImage(img){drawn.push(img);},fillText(label){labels.push(label);}};
+const menuWindow={};
+const nodes={menuLoadingCanvas:{getContext:()=>ctx},bootOverlay:{},bootProgress:{value:0}};
+class Bitmap{constructor(){this.complete=true;this.naturalWidth=200;this.naturalHeight=100;}}
+vm.runInNewContext(menu,{window:menuWindow,Image:Bitmap,document:{getElementById:id=>nodes[id]},requestAnimationFrame(){}});
+const album=menuWindow.HumanFishingMenuLoading;
+album.next();
+const hint=new Bitmap();hint.complete=false;
+album.setStageHint(hint,true);
+assert.equal(album.drawNow(),true,'Unloaded hint never blocks the illustration');
+assert(!drawn.includes(hint));
+hint.complete=true;album.drawNow();
+assert(drawn.includes(hint));
+assert.deepEqual(scales,[[-1,1]],'Right-facing bitmap is mirrored like the codex');
+assert(labels.includes('미발견 어종'));
+drawn.length=0;labels.length=0;
+album.next();album.drawNow();
+assert(!drawn.includes(hint),'Next ordinary menu clears the stage hint');
+assert.equal(labels.length,0);
+console.log('PASS: habitat and ownership filter; optional bitmap silhouette; next menu clears clue');

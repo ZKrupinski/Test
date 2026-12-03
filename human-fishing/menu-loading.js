@@ -24,7 +24,7 @@
  // delaying the initial GAME START title. Only the selected scene participates
  // in the next transition's real image/decode gate.
  var slides=backgrounds.map(function(){return null}),ui=null;
- var selected=-1,previous=-1,bag=[],queued=-1;
+ var selected=-1,previous=-1,bag=[],queued=-1,stageHint=null;
  var uiPositions=[
   {label:757,frame:853},
   {label:742,frame:838},
@@ -59,6 +59,7 @@
   return queued;
  }
  function next(){
+  stageHint=null; // A normal menu must never reuse the previous stage clue.
   selected=queued>=0?queued:reserve();
   queued=-1;
   return selected;
@@ -69,6 +70,29 @@
  function canDraw(){
   return selected>=0&&ready(slides[selected])&&!!ui&&
    ready(ui.label)&&ready(ui.frame)&&ready(ui.fill);
+ }
+ function setStageHint(image,mirror){stageHint=image?{image:image,mirror:!!mirror}:null;}
+ function drawStageHint(){
+  // Hint is purely optional: no fetch/decode gate and no extra hold.
+  var image=stageHint&&stageHint.image;
+  if(!ready(image)||!image.naturalHeight)return;
+  var x=44,y=764,w=346,h=102;
+  ctx.save();
+  ctx.beginPath();ctx.roundRect(x,y,w,h,18);
+  ctx.fillStyle='rgba(3,24,39,.90)';ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='rgba(153,231,222,.68)';ctx.stroke();
+  var scale=Math.min(105/image.naturalWidth,66/image.naturalHeight);
+  var sw=image.naturalWidth*scale,sh=image.naturalHeight*scale;
+  ctx.save();ctx.filter='brightness(0) invert(1)';ctx.globalAlpha=.87;
+  ctx.translate(x+65,y+h/2);
+  if(stageHint.mirror)ctx.scale(-1,1);
+  ctx.drawImage(image,-sw/2,-sh/2,sw,sh);ctx.restore();
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillStyle='#bdf8eb';ctx.font='800 24px system-ui,sans-serif';
+  ctx.fillText('미발견 어종',x+130,y+37);
+  ctx.fillStyle='#eefaf8';ctx.font='600 17px system-ui,sans-serif';
+  ctx.fillText('이 서식지에서 만날 수 있어요',x+130,y+67);
+  ctx.restore();
  }
  function drawNow(){
   if(!canDraw())return false;
@@ -88,6 +112,7 @@
    ctx.drawImage(ui.fill,fx,fy,fw,fh);
    ctx.restore();
   }
+  drawStageHint();
   return true;
  }
  function draw(t){
@@ -99,6 +124,7 @@
  requestAnimationFrame(draw);
  window.HumanFishingMenuLoading={
   next:next,
+  setStageHint:setStageHint,
   prewarmNext:prewarmNext,
   canDraw:canDraw,
   drawNow:drawNow,

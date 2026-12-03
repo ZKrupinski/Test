@@ -444,7 +444,7 @@ font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.4px}
 </div>
 <script src="./boot.js?v=20261112-stage-hold25"></script>
 <script src="./title-screen.js?v=20261112-now-loading1"></script>
-<script src="./menu-loading.js?v=20261112-menu-atomic3"></script>
+<script src="./menu-loading.js?v=20261203-stage-discovery1"></script>
 <script src="./water-fx.js?v=20261111-waterfx-current-waterline-opacity-v8"></script>
 <script src="./fx-shader.js?v=20261110-fxgl-v1"></script>
 <script src="./assets/fish/ready.js?v=20261106-fish304"></script>
@@ -6982,8 +6982,28 @@ $('navFish').onclick=function(){
  sceneGuard(function(){aquariumFishingActive=false;eco.zone=-1;eco.humanZone=-1;setMode('fish');chooseZone();});
 };
 
+// Use an existing wild-fish bitmap. Prefer a reachable common discovery and
+// do not draw random numbers or sample the currently spawned fish here.
+function stageDiscoverySpecies(habitat){
+ var eligible=species.filter(function(sp){
+  return sp.habitat===habitat&&!sp.archivedVisualDuplicate&&!sp.specialCreature&&
+   !save.owned[sp.id]&&['COMMON','UNCOMMON','RARE','EPIC','LEGEND','MYTHIC'].includes(sp.rarity);
+ });
+ return eligible.find(function(sp){return sp.rarity==='COMMON';})||
+  eligible.find(function(sp){return sp.rarity==='UNCOMMON';})||eligible[0]||null;
+}
 // Prepare every possible resident before revealing a scene, including future spawns.
 function sceneGuard(callback,loadingKind){
+ var album=window.HumanFishingMenuLoading;
+ if(loadingKind==='stage'&&album&&album.setStageHint){
+  var enter=callback;
+  callback=function(){
+   var result=enter();
+   var discovery=stageDiscoverySpecies(zone);
+   album.setStageHint(fishSprite(discovery),fishUiMirrorSource(discovery));
+   return result;
+  };
+ }
  return window.HumanFishingBoot&&window.HumanFishingBoot.guard?
   window.HumanFishingBoot.guard(callback,loadingKind):callback();
 }
