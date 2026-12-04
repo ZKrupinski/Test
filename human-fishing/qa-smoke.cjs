@@ -1715,7 +1715,7 @@ console.log('PASS: rare Fever targets visibly reel up, evade at mouth, return al
   'Species name and detail must share one unwrapped line beneath the image');
  game.renderCodex(-1,'');
  const markup=element('panelBody').innerHTML;
- const thumbs=[...markup.matchAll(/<img src="\.\/assets\/fish\/individual\/(F\d{3})\.png\?v=20261109-codexfix"[^>]+>/g)];
+ const thumbs=[...markup.matchAll(/<div class="book-fish-thumb"><img src="\.\/assets\/fish\/individual\/(F\d{3})\.png\?v=20261109-codexfix"[^>]+>/g)];
  assert.equal(thumbs.length,game.species.length,
   'Every species, including the 64 variants, must have an actual codex PNG thumbnail');
  // This VM loads only the inline base catalog (240). At runtime the
@@ -1775,7 +1775,7 @@ console.log('PASS: rare Fever targets visibly reel up, evade at mouth, return al
  if(priorHuman===undefined)delete humanOwned['0'];else humanOwned['0']=priorHuman;
  game.setHumanTestUnlock(true);
  game.renderCodex(-2,'');
- const previewHtml=element('panelBody').innerHTML;
+ const previewHtml=element('panelBody').innerHTML.split('<div class="cards book-cards">').at(-1);
  assert.equal((previewHtml.match(/data-human-owned="1"/g)||[]).length,33,
   'Test preview must show all 33 active original humans as acquired');
 }

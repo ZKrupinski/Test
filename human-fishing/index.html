@@ -227,6 +227,7 @@ nav{flex-wrap:nowrap}
 }
 /* Display-only orientation correction. Never edit original fish PNGs. */
 #panelBody .book-fish-thumb img.fish-ui-mirror,
+#panelBody .book-recent-thumb img.fish-ui-mirror,
 #catchShowcase .catch-card-thumb img.fish-ui-mirror{transform:scaleX(-1)}
 #panelBody .book-fish-thumb.image-error{color:#c5dae0;font:800 10px system-ui;text-align:center}
 #panelBody .book-fish-caption{
@@ -378,6 +379,15 @@ font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.4px}
 #bootStart:focus-visible{outline:3px solid #9cecff;outline-offset:-4px}
 #bootOverlay.title-asset-failed h2{display:block;position:absolute;z-index:3;top:40%;left:0;right:0;text-shadow:0 2px 6px #000}
 #bootOverlay.title-asset-failed #bootStart:not([hidden]){opacity:1;color:#fff;background:#14507099;font-size:22px;font-weight:900;inset:auto 33% 25%;width:34%;height:65px;border:1px solid #b5eaff;border-radius:12px}
+
+/* Compact, opt-in codex bookmark. Never shown over gameplay. */
+.book-recent-discovery{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:7px 10px;min-width:0;border:1px solid rgba(141,242,213,.38);border-radius:11px;background:linear-gradient(108deg,rgba(29,109,105,.38),rgba(9,32,53,.62));color:#eafbf7}
+.book-recent-thumb{width:58px;height:46px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden}
+.book-recent-thumb img,.book-recent-thumb canvas{display:block;width:100%;height:100%;object-fit:contain;max-height:46px}
+.book-recent-text{display:grid;gap:2px;min-width:0}
+.book-recent-text small{color:#8ff6d6;font-size:11px;font-weight:850;letter-spacing:.03em}
+.book-recent-text strong{color:#fff;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.book-recent-text span{color:#bddee1;font-size:11px;line-height:1.2}
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
 <nav><button id="navFish" class="active">🎣 물고기낚시</button><button id="navHuman">🧑 인간낚시</button><button id="navTank">🐠 아쿠아리움</button><button id="navBook">📖 도감</button><button id="navGrow">✦ 성장</button><button id="navGear">🎒 장비</button><button id="navShop">🛒 상점</button></nav></header>
@@ -1461,6 +1471,37 @@ function humanCodexDisplayOrder(){
  [37,35,36].forEach(function(id){if(isActiveHumanId(id))ids.push(id)});
  return ids.map(function(id){return{id:id,name:humans[id]}});
 }
+// A single stable bookmark, recorded only when a capture first enters the codex.
+function recordBookDiscovery(kind,id,fresh){
+ if(!fresh)return;
+ save.bookRecentDiscovery={kind:kind,id:String(id)};
+}
+function bookFishArtSource(sp){
+ var source=sp.specialCreature?'./assets/special-creatures/'+sp.id+'.png?v=20261109-codexfix':'./assets/fish/individual/'+sp.id+'.png?v=20261109-codexfix';
+ if(window.HumanFishingArt&&window.HumanFishingArt.sourceFor)source=window.HumanFishingArt.sourceFor(sp.id);
+ return source;
+}
+function bookRecentDiscoveryCard(){
+ var last=save.bookRecentDiscovery;
+ if(!last||typeof last.id!=='string')return '';
+ var name='',detail='',thumb='';
+ if(last.kind==='human'){
+  var id=Number(last.id);
+  if(!Number.isInteger(id)||!isActiveHumanId(id)||!(Number(save.human[last.id])>0))return '';
+  name=humans[id];detail='인간 · '+humanTier(id);
+  thumb='<canvas class="human-codex-canvas" width="362" height="360" data-human-owned="1" data-human-id="'+id+'" aria-hidden="true"></canvas>';
+ }else if(last.kind==='fish'){
+  var sp=species.find(function(s){return s.id===last.id&&!s.archivedVisualDuplicate;});
+  if(!sp||!(Number(save.owned[last.id])>0))return '';
+  name=sp.name;detail=(sp.specialCreature?'특수 생물':habitats[sp.habitat])+' · '+sp.rarity;
+  var source=bookFishArtSource(sp);
+  thumb='<img src="'+escapeHtml(source)+'" class="fish-ui-art'+(fishUiMirrorSource(sp)?' fish-ui-mirror':'')+'" decoding="async" draggable="false" alt="">';
+ }else return '';
+ if(!name)return '';
+ return '<aside class="book-recent-discovery" aria-label="방금 발견"><div class="book-recent-thumb">'+thumb+
+  '</div><div class="book-recent-text"><small>방금 발견</small><strong>'+escapeHtml(name)+
+  '</strong><span>'+escapeHtml(detail)+'</span></div></aside>';
+}
 function renderBook(filter,query){
  filter=filter===undefined?-3:Number(filter);query=query||'';
  var catalogueSpecies=species.filter(function(sp){return !sp.archivedVisualDuplicate});
@@ -1487,8 +1528,7 @@ function renderBook(filter,query){
   // All 304 names have a dedicated original RGBA PNG in this folder.
   // Decode all cards before opening the menu, including cards below the fold.
   // Keep original PNG pixels and share the world-image URL/cache.
-  var source=sp.specialCreature?'./assets/special-creatures/'+sp.id+'.png?v=20261109-codexfix':'./assets/fish/individual/'+sp.id+'.png?v=20261109-codexfix';
-  if(window.HumanFishingArt&&window.HumanFishingArt.sourceFor)source=window.HumanFishingArt.sourceFor(sp.id);
+  var source=bookFishArtSource(sp);
   var name=n?escapeHtml(sp.name):'???';
   var detail=n?className+' · '+sp.rarity+' · ×'+n:sp.id+' · 미발견';
   var info=sp.name+' · '+habitats[sp.habitat]+' · '+className+' · '+sp.rarity+
@@ -1505,7 +1545,7 @@ function renderBook(filter,query){
  var normalCount=catalogueSpecies.filter(function(sp){return !sp.specialCreature&&(save.owned[sp.id]||0)>0}).length;
  var specialTotal=catalogueSpecies.filter(function(sp){return sp.specialCreature}).length;
  var specialCount=catalogueSpecies.filter(function(sp){return sp.specialCreature&&(save.owned[sp.id]||0)>0}).length;
- openPanel('통합 생물 도감','물고기 '+normalCount+'/'+normalTotal+' · 특수 생물 '+specialCount+'/'+specialTotal+' · 인간 '+hCount+'/'+totalHumans+' · '+(catalogueSpecies.length+totalHumans)+'종 컬렉션',tool+cards);
+ openPanel('통합 생물 도감','물고기 '+normalCount+'/'+normalTotal+' · 특수 생물 '+specialCount+'/'+specialTotal+' · 인간 '+hCount+'/'+totalHumans+' · '+(catalogueSpecies.length+totalHumans)+'종 컬렉션',bookRecentDiscoveryCard()+tool+cards);
  paintHumanCodexThumbs();
  // The shared resource gate handles thumbnail failures and user retries.
   $('search').oninput=function(){
@@ -2294,7 +2334,7 @@ function success(){
  var power=gearPower('net'),extra=power>0&&Math.random()<Math.min(.85,power*.054),qty=extra?2:1;
  var aquariumSale=aquariumFishingActive&&!human;
  // Aquarium catches pay only shop currency, without acquiring or using owned fish.
- if(!aquariumSale)owned[id]=(owned[id]||0)+qty;
+ if(!aquariumSale){owned[id]=(owned[id]||0)+qty;recordBookDiscovery(human?'human':'fish',id,fresh);}
  var base=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+save.up[2]*4;
  var reward=aquariumSale?aquariumUnitSalePrice(o.sp)*qty:Math.floor(base*(1+power*.025));
  var baitSpecial=baitTrait();
@@ -6404,7 +6444,7 @@ function activateOctoFever(){
   var freshCatch=captured&&!aquariumFishingActive&&!save.owned[f.sp.id];
   if(captured){
    // Aquarium catches pay money only; unsuccessful pulls pay nothing.
-   if(!aquariumFishingActive)save.owned[f.sp.id]=(save.owned[f.sp.id]||0)+n;
+   if(!aquariumFishingActive){save.owned[f.sp.id]=(save.owned[f.sp.id]||0)+n;recordBookDiscovery('fish',f.sp.id,freshCatch);}
    var reward=aquariumFishingActive?aquariumUnitSalePrice(f.sp)*n:
     Math.floor((14+f.sp.index*5+save.up[2]*4)*(1+net*.025));
    var baitSpecial=baitTrait();
@@ -6425,7 +6465,7 @@ function activateOctoFever(){
   var chance=catchProbability({id:h.id},true,true)*.85;
   if(Math.random()<chance){
    var id=String(h.id),reward=70+h.id*5,freshHuman=!save.human[id];
-   save.human[id]=(save.human[id]||0)+1;save.coins+=reward;save.catches++;coins+=reward;
+   save.human[id]=(save.human[id]||0)+1;recordBookDiscovery('human',id,freshHuman);save.coins+=reward;save.catches++;coins+=reward;
    if(save.humanPlaced.length===0)save.humanPlaced.push(id);
    h.feverCaptured=true;
    targets.push({x:h.x,y:h.y,id:h.id,human:true,size:h.size||1,vx:h.vx,phase:h.phase,quantity:1,showcaseFresh:freshHuman});

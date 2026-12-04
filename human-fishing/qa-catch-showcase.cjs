@@ -267,3 +267,31 @@ sandbox.stopCatchShowcase(true);draws=[];approved.complete=false;
 sandbox.showCatchShowcase([person],false);assert.equal(draws.length,0);assert.ok(loadCallback);
 approved.complete=true;loadCallback();assert.equal(draws.length,1,'Deferred image completion paints the current card');
 console.log('PASS: human capture thumbnail, mixed Fever batch, exact alpha bounds and late image load');
+
+const bookmark={
+ save:{owned:{F001:1,S001:1},human:{'2':1}},window:{HumanFishingArt:{sourceFor:id=>'/approved/'+id+'.png'}},
+ humans:['old','retired','잠수부'],isActiveHumanId:i=>i===2,humanTier:()=>'레어',
+ species:[{id:'F001',name:'블루 & 탱',habitat:0,rarity:'RARE'},{id:'S001',name:'뱀파이어오징어',specialCreature:true,rarity:'EPIC'}],
+ habitats:['산호초'],fishUiMirrorSource:s=>s.id==='F001',
+ escapeHtml:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
+};
+vm.createContext(bookmark);
+vm.runInContext(source.slice(source.indexOf('function recordBookDiscovery('),source.indexOf('function renderBook(filter,query){\n')),bookmark);
+assert.equal(bookmark.bookRecentDiscoveryCard(),'','existing collections do not get guessed discovery dates');
+bookmark.recordBookDiscovery('fish','F001',true);
+let pin=bookmark.bookRecentDiscoveryCard();
+assert.match(pin,/방금 발견/);assert.match(pin,/블루 &amp; 탱/);assert.match(pin,/\/approved\/F001\.png/);assert.match(pin,/fish-ui-mirror/);
+bookmark.recordBookDiscovery('fish','S001',false);
+assert.equal(bookmark.bookRecentDiscoveryCard(),pin,'duplicate or non-collection catch does not replace last discovery');
+bookmark.save=JSON.parse(JSON.stringify(bookmark.save));
+assert.equal(bookmark.bookRecentDiscoveryCard(),pin,'bookmark survives save/load');
+bookmark.recordBookDiscovery('human',2,true);pin=bookmark.bookRecentDiscoveryCard();
+assert.match(pin,/잠수부/);assert.match(pin,/data-human-id="2"/);assert.match(pin,/data-human-owned="1"/);
+bookmark.recordBookDiscovery('human',1,true);assert.equal(bookmark.bookRecentDiscoveryCard(),'','retired or unowned ID never leaks');
+bookmark.recordBookDiscovery('fish','S001',true);assert.match(bookmark.bookRecentDiscoveryCard(),/특수 생물/);
+const live=source.slice(source.lastIndexOf('function success(){'),source.indexOf("var base=(human?70:15)",source.lastIndexOf('function success(){')));
+assert.match(live,/if\(!aquariumSale\)\{owned\[id\]=.*recordBookDiscovery\(human\?'human':'fish',id,fresh\);\}/);
+assert.match(source,/if\(!aquariumFishingActive\)\{save\.owned\[f\.sp\.id\]=.*recordBookDiscovery\('fish',f\.sp\.id,freshCatch\);\}/);
+assert.match(source,/recordBookDiscovery\('human',id,freshHuman\)/);
+assert.match(source,/bookRecentDiscoveryCard\(\)\+tool\+cards/);
+console.log('PASS: one recent first-capture codex pin; duplicates, aquarium sales, stale IDs, saved state and approved art covered');

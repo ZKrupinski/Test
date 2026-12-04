@@ -66,5 +66,6 @@ assert.match(trophy('S008'),/class="fish-ui-art fish-ui-mirror"/);
 assert.match(trophy('F315'),/fish-ui-mirror/);
 assert.doesNotMatch(trophy('F379'),/fish-ui-mirror/);
 assert.ok(html.includes('album.setStageHint(fishSprite(discovery),fishUiMirrorSource(discovery))'));
-assert.equal((inline.match(/fishUiMirrorSource\(/g)||[]).length,4,'Only codex, catch card and stage clue UI, not gameplay');
+assert.ok(html.includes('#panelBody .book-recent-thumb img.fish-ui-mirror'));
+assert.equal((inline.match(/fishUiMirrorSource\(/g)||[]).length,5,'Only codex, recent discovery, catch card and stage clue UI, not gameplay');
 console.log('PASS: all 389 PNGs hash-bound; codex, locked silhouettes, solo/Fever/aquarium catch cards face left; new art must be registered.');
