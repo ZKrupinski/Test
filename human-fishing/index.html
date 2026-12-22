@@ -401,6 +401,13 @@ header .brand{display:none!important}header{justify-content:flex-end}
 #feverHud.ready #feverLampRow{animation:feverLampGlow .8s ease-in-out infinite alternate}
 @keyframes feverTitleBlink{0%,100%{opacity:1}50%{opacity:.28}}
 @keyframes feverLampGlow{from{filter:brightness(1.15) drop-shadow(0 0 7px #ffb334);transform:scale(1)}to{filter:brightness(1.65) drop-shadow(0 0 17px #ffe78b);transform:scale(1.045)}}
+#feverHud{width:258px;top:10px;left:17px}
+#feverLampRow{gap:0;padding:3px;background:#11172be8;border:3px solid #77658d;box-shadow:inset 0 0 0 2px #29223e,0 3px 0 #101222;justify-content:center}
+.fever-lamp,.fever-lamp.lit{width:40px;height:40px;image-rendering:pixelated;opacity:1;filter:none}
+.fever-lamp.lit{filter:drop-shadow(0 0 4px #ff992e)}
+#feverTitleArt{width:242px;height:49px;image-rendering:pixelated;margin:0 auto}
+#feverHud.ready #feverLampRow{border-color:#fff1a0;background:#a24d22;animation:feverLampGlow .45s steps(2,end) infinite alternate}
+#feverHud.ready .fever-lamp{filter:drop-shadow(0 0 5px #fff8a0)}
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
 <nav><button id="navFish" class="active">🎣 물고기낚시</button><button id="navHuman">🧑 인간낚시</button><button id="navTank">🐠 아쿠아리움</button><button id="navBook">📖 도감</button><button id="navGrow">✦ 성장</button><button id="navGear">🎒 장비</button><button id="navShop">🛒 상점</button></nav></header>
@@ -4370,28 +4377,25 @@ function octoStatHtml(tier,lv){
 function prepareFeverLampArt(){
  var row=$('feverLampRow');if(row.dataset.prepared)return;
  row.dataset.prepared='1';
- var title=document.createElement('canvas');title.width=810;title.height=147;
- var g=title.getContext('2d');g.textAlign='center';g.textBaseline='middle';g.font='italic 900 102px Impact, Arial Black, sans-serif';
- var grad=g.createLinearGradient(0,25,0,125);grad.addColorStop(0,'#fffbd0');grad.addColorStop(.35,'#fff477');grad.addColorStop(.65,'#ffac28');grad.addColorStop(1,'#ff6324');
- g.lineJoin='round';g.shadowColor='#ff9d32';g.shadowBlur=18;g.strokeStyle='#53233c';g.lineWidth=19;g.strokeText('OCTOFEVER!',405,74,750);g.shadowBlur=0;g.strokeStyle='#fff1a1';g.lineWidth=7;g.strokeText('OCTOFEVER!',405,74,750);g.fillStyle=grad;g.fillText('OCTOFEVER!',405,74,750);
- $('feverTitleArt').src=title.toDataURL('image/png');
- var art=polishedRedLureArt.idle;
- function install(){
-  if(!art.naturalWidth)return;
-  var c=document.createElement('canvas');c.width=c.height=128;var ctx=c.getContext('2d');
-  var sw=art.naturalWidth/4,sh=art.naturalHeight/2;
-  ctx.drawImage(art,0,0,sw,sh,0,0,128,128);
-  var url=c.toDataURL('image/png');
-  for(var i=0;i<6;i++){var im=document.createElement('img');im.className='fever-lamp';im.alt='';im.src=url;row.appendChild(im);}
-  updateFeverHud();
+ var pixels=['0000111111110000','0011222222221100','0122222222222210','0122332222332210','1222332222332221','1222332222332221','1222222222222221','1222224444222221','0122222222222210','0012222222222100','0122122122122210','1221122112211221','1221122112211221','0110011001100110'];
+ var palettes=[['','#15142c','#403450','#71617e','#292039'],['','#72233c','#ff9133','#fffbd0','#ffdc54'],['','#ff9b24','#fff3a1','#ffffff','#ffffff']];
+ function sprite(palette){
+  var c=document.createElement('canvas');c.width=16;c.height=16;var g=c.getContext('2d');
+  pixels.forEach(function(line,y){Array.from(line).forEach(function(v,x){if(v!=='0'){g.fillStyle=palette[+v];g.fillRect(x,y+1,1,1)}})});
+  return c.toDataURL('image/png');
  }
- if(art.complete&&art.naturalWidth)install();else art.addEventListener('load',install,{once:true});
+ row._lampArt=palettes.map(sprite);
+ for(var i=0;i<6;i++){var im=document.createElement('img');im.className='fever-lamp';im.alt='';im.src=row._lampArt[0];row.appendChild(im)}
+ var glyphs={O:['111','101','101','101','111'],C:['111','100','100','100','111'],T:['111','010','010','010','010'],F:['111','100','110','100','100'],E:['111','100','110','100','111'],V:['101','101','101','101','010'],R:['110','101','110','101','101'],'!':['1','1','1','0','1']};
+ var c=document.createElement('canvas');c.width=44;c.height=9;var g=c.getContext('2d'),x=2;
+ Array.from('OCTOFEVER!').forEach(function(ch){var p=glyphs[ch];p.forEach(function(line,y){Array.from(line).forEach(function(v,j){if(v==='1'){g.fillStyle='#53213e';g.fillRect(x+j-1,y+1,3,3)}})});p.forEach(function(line,y){Array.from(line).forEach(function(v,j){if(v==='1'){g.fillStyle=y<2?'#fffbd0':y<4?'#ffd34a':'#ff8528';g.fillRect(x+j,y+2,1,1)}})});x+=p[0].length+1});
+ $('feverTitleArt').src=c.toDataURL('image/png');
 }
 function updateFeverHud(){
  var h=$('feverHud'),q=save.fever,g=selectedGear('octopus'),lv=gearLevel('octopus',g.id),v=octoStats(g.tier,lv);
  var ready=q.ready;
  prepareFeverLampArt();
- Array.from($('feverLampRow').children).forEach(function(im,i){im.classList.toggle('lit',ready||i<q.count);});
+ var row=$('feverLampRow');Array.from(row.children).forEach(function(im,i){var state=ready?2:i<q.count?1:0;im.classList.toggle('lit',state>0);if(im.dataset.state!==String(state)){im.dataset.state=String(state);im.src=row._lampArt[state];}});
  h.classList.toggle('ready',ready);
  h.style.display=view==='fish'?'':'none';
  $('feverNum').textContent=ready?'READY':q.count+' / 6';
