@@ -3511,17 +3511,37 @@ function checkBaitWeakspot(){
   });
  });
 }
+// Cached isotropic bitmap textures, with radial falloff instead of horizontal streaks.
+var captureCueTextures=null;
+function makeCaptureCueTexture(ring){
+ var canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+ var g=canvas.getContext('2d'),im=g.createImageData(256,256);
+ for(var y=0;y<256;y++)for(var x=0;x<256;x++){
+  var r=Math.hypot(x-127.5,y-127.5)/127.5;
+  var a=ring?(.78*Math.exp(-Math.pow((r-.72)/.025,2))+.28*Math.exp(-Math.pow((r-.68)/.12,2))):(.95*Math.exp(-Math.pow(r/.16,2))+.55*Math.exp(-Math.pow(r/.39,2)));
+  a*=Math.max(0,Math.min(1,(1-r)*12));
+  var i=(y*256+x)*4;
+  im.data[i]=ring?190:255;im.data[i+1]=ring?238:255;im.data[i+2]=255;
+  im.data[i+3]=Math.round(255*Math.min(1,a));
+ }
+ g.putImageData(im,0,0);return canvas;
+}
 function drawCaptureCue(g){
  if(!g||!captureCueActive())return;
- var c=captureCue,p=(time-c.start)/(c.until-c.start);
- var sheet=raritySparkleAtlases.RARE;
+ if(!captureCueTextures)captureCueTextures={core:makeCaptureCueTexture(false),ring:makeCaptureCueTexture(true)};
+ var c=captureCue,p=clamp((time-c.start)/(c.until-c.start),0,1);
+ var fade=Math.min(1,(1-p)*7);
  g.save();g.globalCompositeOperation='lighter';
- // Existing RGBA bitmap, stretched horizontally for a sharp contact glint.
- // A single bright attack fades to a steady cue; no repeated strobe.
- g.globalAlpha=(.35+.65*Math.pow(1-p,2))*Math.min(1,(1-p)*8);
- var width=180+120*Math.exp(-p*9),height=35+35*Math.exp(-p*12);
- g.drawImage(sheet,128,0,64,64,c.x-width/2,c.y-height/2,width,height);
- g.drawImage(sheet,128,0,64,64,c.x-22,c.y-22,44,44);
+ for(var k=0;k<3;k++){
+  var q=(p-k*.13)/(.74-k*.08);
+  if(q<0||q>=1)continue;
+  var size=30+164*(1-Math.pow(1-q,1.6));
+  g.globalAlpha=fade*(1-q)*(.86-k*.12);
+  g.drawImage(captureCueTextures.ring,c.x-size/2,c.y-size/2,size,size);
+ }
+ var size=52+46*Math.exp(-p*9);
+ g.globalAlpha=fade*(.64+.36*Math.exp(-p*6));
+ g.drawImage(captureCueTextures.core,c.x-size/2,c.y-size/2,size,size);
  g.restore();
 }
 // Intermittent underwater currents: physical drift with clear bottom indicator.
