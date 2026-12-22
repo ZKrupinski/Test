@@ -388,6 +388,19 @@ font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.4px}
 .book-recent-text small{color:#8ff6d6;font-size:11px;font-weight:850;letter-spacing:.03em}
 .book-recent-text strong{color:#fff;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
 .book-recent-text span{color:#bddee1;font-size:11px;line-height:1.2}
+/* Arcade fever lamp HUD: original painted octopus bitmap, no panel box. */
+header .brand{display:none!important}header{justify-content:flex-end}
+#feverHud{left:17px;top:12px;width:300px;padding:0;border:0;background:none;box-shadow:none;z-index:21}
+#feverHud.ready{background:none;border:0;box-shadow:none}
+#feverHud .fever-top,#feverHud .fever-meter{display:none}
+#feverLampRow{display:flex;gap:3px;align-items:center}
+.fever-lamp{width:46px;height:46px;object-fit:contain;filter:grayscale(1) brightness(.35) drop-shadow(0 2px 2px #00131f);opacity:.82}
+.fever-lamp.lit{opacity:1;filter:saturate(1.5) brightness(1.35) drop-shadow(0 0 5px #ff9b42) drop-shadow(0 0 9px #ffdf77)}
+#feverTitleArt{display:block;width:270px;height:49px;object-fit:contain;visibility:hidden;margin-bottom:1px}
+#feverHud.ready #feverTitleArt{visibility:visible;animation:feverTitleBlink .66s steps(2,end) infinite}
+#feverHud.ready #feverLampRow{animation:feverLampGlow .8s ease-in-out infinite alternate}
+@keyframes feverTitleBlink{0%,100%{opacity:1}50%{opacity:.28}}
+@keyframes feverLampGlow{from{filter:brightness(1.15) drop-shadow(0 0 7px #ffb334);transform:scale(1)}to{filter:brightness(1.65) drop-shadow(0 0 17px #ffe78b);transform:scale(1.045)}}
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
 <nav><button id="navFish" class="active">🎣 물고기낚시</button><button id="navHuman">🧑 인간낚시</button><button id="navTank">🐠 아쿠아리움</button><button id="navBook">📖 도감</button><button id="navGrow">✦ 성장</button><button id="navGear">🎒 장비</button><button id="navShop">🛒 상점</button></nav></header>
@@ -396,7 +409,7 @@ font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.4px}
 <div id="autoFishStatus" role="status" aria-live="polite" aria-hidden="true">🎣 AUTO FISHING</div>
 <div id="currentHud" role="status" aria-hidden="true"><span id="currentText">조류</span><span id="currentArrow">→</span></div>
 <div id="catchShowcase" aria-label="포획한 물고기" aria-live="polite"></div>
-<div id="feverHud" class="fever-hud"><div class="fever-top"><span>🐙 OCTO FEVER</span><span id="feverNum">0 / 6</span></div><div class="fever-meter"><i id="feverFill"></i></div><div id="feverDetail" class="fever-detail">물고기 포획으로 충전</div></div>
+<div id="feverHud" class="fever-hud"><img id="feverTitleArt" alt="OCTOFEVER!" /><div id="feverLampRow" aria-hidden="true"></div><div class="fever-top"><span>🐙 OCTO FEVER</span><span id="feverNum">0 / 6</span></div><div class="fever-meter"><i id="feverFill"></i></div><div id="feverDetail" class="fever-detail">물고기 포획으로 충전</div></div>
 <div class="center-banner" id="banner"><div class="emoji" id="bannerIcon">🐟</div><strong id="bannerTitle">첫 포획!</strong><p id="bannerSub">새로운 물고기 발견</p></div>
 <div class="aqua-controls" id="aquaControls" aria-label="아쿠아리움">
 <button type="button" id="aquaPlay">🎣 낚시 플레이</button><button type="button" id="aquaManage" aria-controls="sideinfo" aria-expanded="false">⚙ 전시 관리</button></div>
@@ -4354,9 +4367,31 @@ function octoStatHtml(tier,lv){
  return '<div class="shop-octo-stats"><span>크기 '+q.size+'px</span><span>광역 반경 '+q.radius+'px</span>'+
   '<span>조기 발동 '+Math.round(q.chance*100)+'%</span><span>광역 포획 보정 +'+Math.round(q.bonus*100)+'%p</span></div>';
 }
+function prepareFeverLampArt(){
+ var row=$('feverLampRow');if(row.dataset.prepared)return;
+ row.dataset.prepared='1';
+ var title=document.createElement('canvas');title.width=810;title.height=147;
+ var g=title.getContext('2d');g.textAlign='center';g.textBaseline='middle';g.font='italic 900 102px Impact, Arial Black, sans-serif';
+ var grad=g.createLinearGradient(0,25,0,125);grad.addColorStop(0,'#fffbd0');grad.addColorStop(.35,'#fff477');grad.addColorStop(.65,'#ffac28');grad.addColorStop(1,'#ff6324');
+ g.lineJoin='round';g.shadowColor='#ff9d32';g.shadowBlur=18;g.strokeStyle='#53233c';g.lineWidth=19;g.strokeText('OCTOFEVER!',405,74,750);g.shadowBlur=0;g.strokeStyle='#fff1a1';g.lineWidth=7;g.strokeText('OCTOFEVER!',405,74,750);g.fillStyle=grad;g.fillText('OCTOFEVER!',405,74,750);
+ $('feverTitleArt').src=title.toDataURL('image/png');
+ var art=polishedRedLureArt.idle;
+ function install(){
+  if(!art.naturalWidth)return;
+  var c=document.createElement('canvas');c.width=c.height=128;var ctx=c.getContext('2d');
+  var sw=art.naturalWidth/4,sh=art.naturalHeight/2;
+  ctx.drawImage(art,0,0,sw,sh,0,0,128,128);
+  var url=c.toDataURL('image/png');
+  for(var i=0;i<6;i++){var im=document.createElement('img');im.className='fever-lamp';im.alt='';im.src=url;row.appendChild(im);}
+  updateFeverHud();
+ }
+ if(art.complete&&art.naturalWidth)install();else art.addEventListener('load',install,{once:true});
+}
 function updateFeverHud(){
  var h=$('feverHud'),q=save.fever,g=selectedGear('octopus'),lv=gearLevel('octopus',g.id),v=octoStats(g.tier,lv);
  var ready=q.ready;
+ prepareFeverLampArt();
+ Array.from($('feverLampRow').children).forEach(function(im,i){im.classList.toggle('lit',ready||i<q.count);});
  h.classList.toggle('ready',ready);
  h.style.display=view==='fish'?'':'none';
  $('feverNum').textContent=ready?'READY':q.count+' / 6';
