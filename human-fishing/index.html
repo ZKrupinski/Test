@@ -475,9 +475,90 @@ header .brand{display:none!important}header{justify-content:flex-end}
 @keyframes evoUpgrade{0%{filter:brightness(1) drop-shadow(0 0 0 #ffeab3)}30%{filter:brightness(1.6) drop-shadow(0 0 17px #ffdf7a);transform:scale(1.09)}100%{filter:brightness(1);transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.evo-hero img,.evo-node.upgraded .evo-icon,#evoSkillPulse{animation:none}}
 
+
+/* MOBILE UI POLISH: logical 1536×864 surface, large touch targets and paginated panels. */
+[hidden]{display:none!important}
+header{height:106px;min-height:106px;padding:8px 18px;gap:12px}
+header nav{display:flex;gap:8px;align-items:center}
+header nav button{display:flex;gap:12px;align-items:center;justify-content:center;min-width:174px;min-height:98px;padding:8px 18px;font-size:32px;line-height:1;font-weight:950;border-radius:18px;border:2px solid #749da5;background:linear-gradient(165deg,#1e5664f5,#0a2f40f5);box-shadow:inset 0 1px 2px #a9f6ed38,0 4px 0 #042231;color:#f0fffa}
+header nav button span{font-size:43px;line-height:1}
+header nav button.active{background:linear-gradient(#ffedb8,#edba64);border-color:#ffe7af;color:#17343d;box-shadow:0 4px 0 #8c643e}
+.top{top:113px}.coins{display:flex;align-items:center;gap:15px;padding:8px 15px;backdrop-filter:none}
+.coin-value{font-size:32px;color:#ffe3a3;line-height:1.1}.collection-counts{font-size:24px;font-weight:850;color:#c9ece5}
+.character-level-hud{font-size:32px;min-width:130px;padding:7px 14px}
+#autoFishStatus{top:118px;font-size:23px}
+.aqua-controls{top:177px;gap:12px}.aqua-controls button,.aqua-controls #aquaManage{font-size:29px;font-weight:900;min-height:77px;padding:10px 20px;border-radius:15px}
+#panel{inset:108px 12px 12px;border:2px solid #5796a0;border-radius:22px;background:radial-gradient(ellipse at 52% 17%,#154c5c,#082534 60%,#061c31);padding:15px 22px 19px;backdrop-filter:none}
+#panel.open:not(:has(#octoEvolution)){display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation}
+#panel.open:not(:has(#octoEvolution)) .panelhead{align-items:center;flex:none;margin:0 0 12px;min-height:65px}
+#panel.open:not(:has(#octoEvolution)) #panelBody{min-height:0;flex:1;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+#panelTitle{font-size:42px;color:#eefff6;font-weight:950;line-height:1.05}
+#panelDesc{font-size:25px;font-weight:800;line-height:1.15;color:#b7e0dc}
+#panelDesc:empty{display:none}
+#closePanel{min-height:74px;min-width:130px;padding:8px 20px;color:#f5f5d8;font-size:30px;font-weight:950;flex:none}
+#panel:has(#octoEvolution) #closePanel{min-height:62px}
+.zone-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:12px;flex:1;min-height:0}
+.zone-card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-width:0;min-height:0;border-radius:16px;border:2px solid #6693a2;background-image:linear-gradient(0deg,#051527f2 0%,#05152770 31%,transparent 61%),var(--zone-art);background-size:cover;background-position:center;color:#f9fff7;box-shadow:0 3px 0 #04202d;padding:12px 16px;overflow:hidden;text-align:left}
+.zone-card.selected{border:3px solid #ffc868;box-shadow:0 0 14px #ffd47888,inset 0 0 8px #ffd688}
+.zone-number,.zone-count{position:absolute;top:9px;border-radius:9px;background:#061c2ddc;padding:5px 10px;color:#fff0b7;font-size:29px;font-weight:950;text-shadow:0 2px #092533}
+.zone-number{left:10px}.zone-count{right:10px;color:#dcfff6}.zone-name{font-size:31px;font-weight:950;line-height:1.12;text-shadow:0 2px 4px #001218;white-space:normal;overflow-wrap:anywhere}
+.ui-pager{display:flex;flex:none;align-items:center;justify-content:center;gap:20px;min-height:68px;color:#c9efe6}
+.ui-pager button,.ui-pager select{min-height:66px;border:2px solid #689aa8;border-radius:12px;background:linear-gradient(#205261,#0b3040);color:#e9fff8;font-size:30px;font-weight:950;padding:8px 18px;min-width:90px}
+.ui-pager button:disabled{opacity:.35;cursor:default}.ui-pager .page-label{font-size:26px;font-weight:900;min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+.book-tools{display:flex;align-items:stretch;gap:10px;flex:none;min-height:74px}
+.book-tools .toolbar{flex:1;min-width:0;flex-wrap:nowrap;margin:0;gap:12px}
+.book-tools .toolbar input,.book-tools .toolbar select{min-width:0;max-width:none;width:50%;height:76px;font-size:28px;padding:10px 16px;font-weight:750}
+.book-recent-discovery{flex:0 1 415px;min-width:250px;padding:4px 10px;margin:0;gap:10px;overflow:hidden}
+.book-recent-thumb{width:100px;flex:0 0 100px;height:70px}.book-recent-thumb img,.book-recent-thumb canvas{max-height:70px}
+.book-recent-text small{font-size:21px}.book-recent-text strong{font-size:25px}.book-recent-text span{font-size:18px}
+#panelBody .book-cards{flex:1;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;align-content:stretch;overflow:hidden}
+#panelBody .book-cards .card{aspect-ratio:auto;padding:7px 10px;border-radius:15px;min-height:0}
+#panelBody .book-fish-caption{display:grid;grid-template-rows:auto auto;gap:0;height:64px;flex:0 0 64px;padding:4px 2px 0;white-space:normal}
+#panelBody .book-fish-caption .name,#panelBody .book-cards .book-human-card .book-fish-caption .name{width:100%;font-size:26px;text-align:center;line-height:1.05}
+#panelBody .book-fish-caption .book-detail{max-width:100%;text-align:center;font-size:19px;line-height:1.1;white-space:nowrap}
+.gear-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:64px;flex:none}
+.gear-balance{margin-right:auto;font-size:36px;font-weight:950;color:#ffe2a3;font-variant-numeric:tabular-nums}
+.gear-toolbar .smallbtn{min-height:66px;font-size:29px;font-weight:950;padding:6px 18px}
+.gear-toolbar .gear-transition{background:linear-gradient(#ffe4a4,#d8af60);color:#18313a;border-color:#fff0c6}
+.loadout-slots{margin:0;gap:10px;flex:none}
+.loadout-slot{min-height:102px;padding:8px 10px;gap:8px;border:2px solid #5e8c98;border-radius:16px}
+.loadout-slot .loadout-icon{font-size:59px;flex:none}.loadout-rod-img{width:89px;height:85px}.loadout-bait-img{width:85px;height:85px}
+.loadout-slot small{font-size:22px;font-weight:800;line-height:1.1}
+.loadout-slot strong{font-size:26px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.shop-controls{min-height:93px;flex:none;margin:0;flex-wrap:nowrap;gap:8px}
+.shop-tabs{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.shop-tabs button{min-width:0;min-height:90px;font-size:28px;font-weight:950;padding:8px 6px;white-space:normal;line-height:1.1}
+.shop-sort{flex:none;font-size:0}.shop-sort select{height:84px;width:180px;font-size:25px;font-weight:800;padding:8px}
+.shop-grid{display:grid;flex:1;min-height:0;margin:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:13px;overflow:hidden}
+.shop-card{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;padding:12px;align-items:stretch;min-height:0;border:2px solid #578d9f;border-radius:19px}
+.shop-card.equipped{border:3px solid #ffd78c}
+.shop-card .shop-icon{width:140px;min-width:140px;height:140px;align-self:center;font-size:90px;background-color:#0a2838}
+.shop-card .shop-icon.rod-bitmap-preview img{width:100%;height:100%}
+.shop-card .shop-detail{min-width:0;min-height:0;display:flex;flex-wrap:wrap;align-content:center;column-gap:5px;row-gap:2px}
+.shop-detail h3{font-size:34px;line-height:1.1;flex-basis:100%;margin:0 0 3px}
+.shop-badge{font-size:21px;line-height:1.1;margin:0 1px 3px;font-weight:900}
+.shop-detail .item-trait{font-size:22px;color:#d0e8e2;line-height:1.16;margin:5px 0;flex-basis:100%;font-weight:700}
+.loadout-metrics{width:100%;margin:4px 0;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.loadout-metrics span{font-size:20px;line-height:1.09;padding:5px 7px;min-height:49px;font-weight:800}
+.loadout-metrics b{font-size:27px;display:block;margin:2px 0 0;white-space:nowrap}.loadout-metrics em{font-size:18px;color:#b8f9c7;display:block}
+.shop-progress{display:none}.loadout-next{font-size:20px;line-height:1.15;flex-basis:100%;margin:2px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.loadout-actions,.shop-buttons{width:100%;flex-wrap:nowrap;margin-top:5px;gap:8px}
+.loadout-actions button,.shop-buttons button{font-size:27px;min-height:65px;padding:8px 5px;margin:0;font-weight:950}
+#gearSummary{flex:1;min-height:0}.loadout-heading{margin:3px 0 9px}.loadout-heading h3{font-size:30px}.loadout-heading small{display:none}
+.loadout-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0}
+.loadout-stat{padding:17px 9px;text-align:center;border-radius:13px}.loadout-stat small{font-size:25px;line-height:1.2}.loadout-stat strong{font-size:39px}
+.sideinfo{top:270px;right:18px;width:635px;max-height:calc(100% - 286px);padding:16px;border-radius:17px;backdrop-filter:none;overflow:hidden}
+.sideinfo h3{font-size:31px;margin:0 0 7px}.sideinfo p,.sideinfo .slot span{font-size:25px;margin:2px 0;color:#d6f5eb}
+.sideinfo .slot{padding:5px;min-height:65px}.sideinfo .slot button{font-size:28px;padding:5px 14px;min-width:65px;min-height:56px}.aqua-counts{font-size:29px;color:#ffe2a0;font-weight:950}
+.aqua-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.aqua-tabs button{flex:1;min-width:115px;min-height:60px;border:1px solid #709aa5;background:#113b4c;color:#ddf8ed;font-size:24px;font-weight:900;border-radius:10px;padding:5px}
+.aqua-tabs button.selected{background:#f2c978;color:#1d3340}.aqua-page-list{min-height:0}.aqua-page-list .slot{min-height:63px}.aqua-page-list .slot span{white-space:normal}
+.sideinfo .ui-pager{gap:6px;min-height:57px}.sideinfo .ui-pager button,.sideinfo .ui-pager select{min-height:55px;font-size:25px;min-width:64px;padding:5px 10px}.sideinfo .ui-pager .page-label{font-size:22px;min-width:100px}
+.aqua-sale-card{width:790px}.aqua-sale-head h2{font-size:36px}.aqua-sale-head p{font-size:27px}.aqua-sale-row{font-size:29px}.aqua-sale-row small{font-size:22px}.aqua-sale-total{font-size:29px}.aqua-sale-total strong{font-size:43px}.aqua-sale-close{min-height:76px;font-size:32px}
+#currentText{font-size:24px}#currentArrow{font-size:35px}.center-banner strong{font-size:26px}.center-banner p{font-size:18px}.catch-card-size{font-size:22px}.catch-card-size .size-label{font-size:18px}
+
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
-<nav><button id="navFish" class="active">🎣 물고기낚시</button><button id="navHuman">🧑 인간낚시</button><button id="navTank">🐠 아쿠아리움</button><button id="navBook">📖 도감</button><button id="navGrow">✦ 성장</button><button id="navGear">🎒 장비</button><button id="navShop">🛒 상점</button></nav></header>
+<nav aria-label="게임 메뉴"><button id="navFish" class="active"><span>🎣</span>낚시</button><button id="navHuman" hidden>🧑 인간낚시</button><button id="navTank"><span>🐠</span>수족관</button><button id="navBook"><span>📖</span>도감</button><button id="navGrow"><span>🐙</span>성장</button><button id="navGear"><span>🎒</span>장비</button><button id="navShop" hidden aria-hidden="true" tabindex="-1">상점</button></nav></header>
 <div class="stage" id="stage" inert><canvas id="game" width="1280" height="720" aria-label="PC: 마우스로 문어 미끼를 직접 움직이고 클릭으로 포획. 모바일: 화면 아래 절반을 터치해 조이스틱으로 움직이고 손을 떼서 포획."></canvas><div id="virtualJoystick" aria-hidden="true"><div id="virtualKnob"></div></div>
 <div class="hud top"><div class="tag" style="display:none" aria-hidden="true"><small id="stageNo">STAGE 01 / 12</small><span id="stageName">열대 수초 수조</span></div><div class="hud-meta"><div id="characterLevelHud" class="character-level-hud" aria-label="현재 문어 레벨" hidden>LV. 1</div><div class="coins" id="coins">◈ 0　🐟 0/240</div></div></div>
 <div id="autoFishStatus" role="status" aria-live="polite" aria-hidden="true">🎣 AUTO FISHING</div>
@@ -857,6 +938,23 @@ canvas.addEventListener('lostpointercapture',function(e){if(joystick.active&&joy
 window.addEventListener('blur',function(){if(joystick.active)hideVirtualJoystick()});
 $('action').onclick=function(){if(view!=='fish'&&view!=='human')return;if(hook)return;release()};
 function openPanel(title,desc,inner){stopCatchShowcase();$('panelTitle').textContent=title;$('panelDesc').textContent=desc;$('panelBody').innerHTML=inner;$('panel').classList.add('open')}
+function uiPagerMarkup(id){return '<div class="ui-pager" id="'+id+'"><button type="button" class="page-prev" aria-label="이전 페이지">◀</button><span class="page-label" aria-live="polite"></span><select class="page-jump" aria-label="페이지 바로 이동"></select><button type="button" class="page-next" aria-label="다음 페이지">▶</button></div>'}
+function uiPager(grid,pager,size,initial,filter,onChange){
+ var cards=Array.from(grid.children),page=initial||0;
+ var prev=pager.querySelector('.page-prev'),next=pager.querySelector('.page-next'),label=pager.querySelector('.page-label'),jump=pager.querySelector('.page-jump');
+ function draw(reset){
+  var list=cards.filter(function(c){return !filter||filter(c)}),max=Math.max(1,Math.ceil(list.length/size));
+  if(reset)page=0;page=Math.max(0,Math.min(page,max-1));
+  var shown=new Set(list.slice(page*size,(page+1)*size));
+  cards.forEach(function(c){c.hidden=!shown.has(c)});
+  label.textContent=list.length?' '+(page*size+1)+'–'+Math.min((page+1)*size,list.length)+' / '+list.length:'0 / 0';
+  if(jump.options.length!==max){jump.innerHTML=Array.from({length:max},function(_,i){return '<option value="'+i+'">'+(i+1)+' / '+max+'</option>'}).join('')}
+  jump.value=String(page);prev.disabled=page===0;next.disabled=page>=max-1;
+  if(onChange)onChange(page);
+ }
+ prev.onclick=function(){page--;draw()};next.onclick=function(){page++;draw()};jump.onchange=function(){page=Number(this.value);draw()};
+ draw();return draw;
+}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function renderBook(filter,query){filter=filter===undefined?-1:Number(filter);query=query||'';var count=Object.keys(save.owned).length;var tool='<div class="toolbar"><input id="search" placeholder="물고기 이름 검색" value="'+escapeHtml(query)+'"><select id="filter"><option value="-1">전체 서식지 12곳</option>'+habitats.map(function(h,i){return '<option value="'+i+'" '+(i===filter?'selected':'')+'>'+escapeHtml(h)+'</option>'}).join('')+'</select></div>';var visible=species.filter(function(s){return(filter===-1||s.habitat===filter)&&s.name.includes(query)});var cards='<div class="cards">'+visible.map(function(s){var n=save.owned[s.id]||0;return '<div class="card '+(n?'':'locked')+'"><div class="face">'+(n?'🐟':'◈')+'</div><div class="name">'+(n?escapeHtml(s.name):'???')+'</div><div class="meta">'+escapeHtml(habitats[s.habitat])+'</div><div class="num">'+(n?'보유 '+n+'마리':s.id+' · 미발견')+'</div></div>'}).join('')+'</div>';openPanel('물고기 도감','실제 어종 기반 240종 · 발견 '+count+' / 240 · 알파용 임시 아이콘',tool+cards);$('search').oninput=function(){var q=this.value,f=Number($('filter').value),list=species.filter(function(s){return f===-1||s.habitat===f});document.querySelectorAll('#panelBody .cards .card').forEach(function(el,i){el.style.display=!q||list[i]&&list[i].name.includes(q)?'':'none'})};$('filter').onchange=function(){renderBook(Number(this.value),'')}}
 // OCTO EVOLUTION: permanent three legacy stats + five selectable automatic skills.
@@ -989,7 +1087,10 @@ function evolutionComboReward(reward){
 function evolutionResetAttempt(){evoCombo=0;evoStill=0}
 
 function renderTankSide(){var choices=Object.keys(save.owned).filter(function(id){return save.owned[id]>save.placed.filter(function(p){return p===id}).length});var html='<h3>🐠 나의 아쿠아리움</h3><p>전시 중 '+save.placed.length+' / 30마리<br>잡은 물고기를 배치하세요.</p>';html+='<div class="slot"><span>장식 테마</span><button id="decorChange">변경</button></div>';if(!choices.length&&!save.placed.length)html+='<p>낚시를 해서 물고기를 먼저 잡아보세요.</p>';choices.slice(0,20).forEach(function(id){var s=species.find(function(z){return z.id===id});if(s)html+='<div class="slot"><span>🐠 '+escapeHtml(s.name)+'</span><button data-place="'+id+'">＋</button></div>'});if(choices.length>20)html+='<p>+'+(choices.length-20)+'종 보유. 먼저 일부 물고기를 배치하세요.</p>';if(save.placed.length)html+='<h3 style="margin-top:14px">전시 중</h3>'+save.placed.map(function(id,i){var s=species.find(function(z){return z.id===id});return '<div class="slot"><span>'+(s?escapeHtml(s.name):'물고기')+'</span><button data-remove="'+i+'">−</button></div>'}).join('');$('sideinfo').innerHTML=html;var d=$('decorChange');if(d)d.onclick=function(){decor=(decor+1)%3;save.decor=decor;persist();renderTankSide()};document.querySelectorAll('[data-place]').forEach(function(b){b.onclick=function(){if(save.placed.length>=30){announce('🐠','수조가 가득 찼어요','현재 알파는 최대 30마리 전시');return}save.placed.push(this.getAttribute('data-place'));persist();renderTankSide();beep('catch')}});document.querySelectorAll('[data-remove]').forEach(function(b){b.onclick=function(){save.placed.splice(Number(this.getAttribute('data-remove')),1);persist();renderTankSide()}})}
-function chooseZone(){var html='<div class="cards">'+habitats.map(function(h,i){var found=species.filter(function(s){return s.habitat===i&&save.owned[s.id]}).length;return '<div class="card"><div class="face">'+['🌿','🐟','🌊','🌱','🏞️','🐠','🪸','🐚','⚓','🦈','✨','❄️'][i]+'</div><div class="name">'+escapeHtml(h)+'</div><div class="meta">'+(i+1)+'번째 서식지</div><div class="num">'+found+'/'+species.filter(function(s){return s.habitat===i}).length+' 발견</div><button data-zone="'+i+'">탐험하기</button></div>'}).join('')+'</div>';openPanel('스테이지 선택','12개 서식지 전체 열람 가능 · 알파 탐험 모드',html);document.querySelectorAll('[data-zone]').forEach(function(b){b.onclick=function(){var selectedZone=Number(this.getAttribute('data-zone'));
+function chooseZone(){var html='<div class="zone-grid">'+habitats.map(function(h,i){
+ var list=species.filter(function(sp){return sp.habitat===i&&!sp.archivedVisualDuplicate}),found=list.filter(function(sp){return save.owned[sp.id]>0}).length;
+ return '<button class="zone-card '+(zone===i?'selected':'')+'" data-zone="'+i+'" style="--zone-art:url(./assets/backgrounds/bg_'+fishingBackgroundZoneKeys[i]+'.webp?v=20261106-zones-final2)" aria-label="'+escapeHtml(h)+' '+found+'/'+list.length+' 발견"><span class="zone-number">'+String(i+1).padStart(2,'0')+'</span><span class="zone-count">'+found+'/'+list.length+'</span><span class="zone-name">'+escapeHtml(h)+'</span></button>';
+ }).join('')+'</div>';openPanel('낚시터','',html);document.querySelectorAll('[data-zone]').forEach(function(b){b.onclick=function(){var selectedZone=Number(this.getAttribute('data-zone'));
   sceneGuard(function(){if(zone!==selectedZone)resetFeverForStage();zone=selectedZone;save.zone=zone;persist();buildFish();setMode('fish')},'stage');}})}
 $('navFish').onclick=function(){setMode('fish');chooseZone()};$('navHuman').onclick=function(){setMode('human')};$('navTank').onclick=function(){setMode('tank')};$('navBook').onclick=function(){setMode('book')};$('navGrow').onclick=function(){setMode('grow')};$('closePanel').onclick=function(){setMode('fish')};$('stageName').parentElement.style.cursor='pointer';$('stageName').parentElement.onclick=function(){if(view==='fish')chooseZone()};
 function circle(x,y,r,col){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()}
@@ -1523,7 +1624,7 @@ function updateStats(){
  var count=visibleSpecies.filter(function(sp){return (save.owned[sp.id]||0)>0}).length,h=humanOwnedCount();
  var levelHud=$('characterLevelHud');
  if(levelHud){levelHud.textContent='LV. '+evolutionGrowthLevel();levelHud.hidden=view!=='fish';}
- $('coins').textContent='◈ '+save.coins.toLocaleString()+'　🐟 '+count+'/'+visibleSpecies.length+'　🧑 '+h+'/'+humanRosterSize();
+ $('coins').innerHTML='<strong class="coin-value">◈ '+save.coins.toLocaleString()+'</strong><span class="collection-counts">🐟 '+count+'/'+visibleSpecies.length+'　🧑 '+h+'/'+humanRosterSize()+'</span>';
 }
 function setMode(m){
  if(m==='human')m='fish';
@@ -1768,14 +1869,14 @@ function renderBook(filter,query){
  var normalCount=catalogueSpecies.filter(function(sp){return !sp.specialCreature&&(save.owned[sp.id]||0)>0}).length;
  var specialTotal=catalogueSpecies.filter(function(sp){return sp.specialCreature}).length;
  var specialCount=catalogueSpecies.filter(function(sp){return sp.specialCreature&&(save.owned[sp.id]||0)>0}).length;
- openPanel('통합 생물 도감','물고기 '+normalCount+'/'+normalTotal+' · 특수 생물 '+specialCount+'/'+specialTotal+' · 인간 '+hCount+'/'+totalHumans+' · '+(catalogueSpecies.length+totalHumans)+'종 컬렉션',bookRecentDiscoveryCard()+tool+cards);
+ openPanel('도감','물고기 '+normalCount+'/'+normalTotal+' · 특수 생물 '+specialCount+'/'+specialTotal+' · 인간 '+hCount+'/'+totalHumans, '<div class="book-tools">'+tool+bookRecentDiscoveryCard()+'</div>'+cards+uiPagerMarkup('bookPager'));
  paintHumanCodexThumbs();
  // The shared resource gate handles thumbnail failures and user retries.
-  $('search').oninput=function(){
-  var q=this.value.toLowerCase();
-  document.querySelectorAll('#panelBody .cards .card').forEach(function(card){card.style.display=card.dataset.name.toLowerCase().includes(q)?'':'none'});
- };
- $('filter').onchange=function(){renderBook(Number(this.value),'')};
+ var refreshBookPage=uiPager(document.querySelector('.book-cards'),$('bookPager'),8,0,function(card){
+  return card.dataset.name.toLowerCase().includes($('search').value.trim().toLowerCase());
+ });
+ $('search').oninput=function(){refreshBookPage(true)};
+ $('filter').onchange=function(){renderBook(Number(this.value),$('search').value)};
 }
 function renderTankSide(){
  var fishUsed={},humanUsed={},exhibitHumans=humanExhibitIds();
@@ -1784,7 +1885,7 @@ function renderTankSide(){
  var fishOptions=Object.keys(save.owned).filter(function(id){return save.owned[id]>(fishUsed[id]||0)});
  var humanOptions=HUMAN_TEST_UNLOCK_ALL?humanCodexDisplayOrder().map(function(item){return String(item.id)}):
   Object.keys(save.human).filter(function(id){return isActiveHumanId(id)&&save.human[id]>(humanUsed[id]||0)});
- var html='<h3>🐙 생물 아쿠아리움</h3><p>보유 도감에서 물고기 '+aquariumExhibitTarget+'마리를 랜덤 전시합니다.<br>퇴장한 수만큼 다른 보유 어종이 등장합니다. 터치하면 방향을 바꿉니다.<br>수동 등록 '+save.placed.length+'/30 · 인간 '+exhibitHumans.length+'/8</p>'+(HUMAN_TEST_UNLOCK_ALL?'<p>테스트 미리보기 · 인간 '+humanRosterSize()+'/'+humanRosterSize()+'종 해금 (실제 획득 기록 유지)</p>':'');
+ var html='<h3>전시 관리</h3><div class="aqua-counts">🐟 '+save.placed.length+'/30　🧑 '+exhibitHumans.length+'/8</div>';
  html+='<div class="slot"><span>수조 테마</span><button id="decorChange">변경</button></div>';
  html+='<h3>🧑 인간 배치</h3>';
  if(HUMAN_TEST_UNLOCK_ALL){
@@ -1804,6 +1905,7 @@ function renderTankSide(){
  fishOptions.slice(0,40).forEach(function(id){var sp=species.find(function(z){return z.id===id});if(sp)html+='<div class="slot"><span>🐟 '+escapeHtml(sp.name)+'</span><button data-fishplace="'+id+'">＋</button></div>'});
  if(save.placed.length){html+='<h3>🐠 전시 중인 물고기</h3>';save.placed.forEach(function(id,i){var sp=species.find(function(z){return z.id===id});html+='<div class="slot"><span>🐠 '+escapeHtml(sp?sp.name:id)+'</span><button data-fishremove="'+i+'">−</button></div>'})}
  $('sideinfo').innerHTML=html;
+ uiAquariumLayout();
  $('decorChange').onclick=function(){decor=(decor+1)%3;save.decor=decor;persist();renderTankSide()};
  document.querySelectorAll('[data-human-test-page]').forEach(function(btn){btn.onclick=function(){
    var pages=Math.ceil(humanRosterSize()/8);
@@ -1823,6 +1925,27 @@ function renderTankSide(){
   save.placed.push(id);persist();renderTankSide();beep('catch');
  }});
  document.querySelectorAll('[data-fishremove]').forEach(function(btn){btn.onclick=function(){save.placed.splice(Number(this.dataset.fishremove),1);persist();renderTankSide()}});
+}
+var aquaManageGroup=0,aquaManagePage=0;
+function uiAquariumLayout(){
+ var panel=$('sideinfo'),children=Array.from(panel.children),groups=[],section=null;
+ children.forEach(function(el,i){
+  if(i>2&&el.tagName==='H3'){section={name:el.textContent.trim(),nodes:[]};groups.push(section);el.remove();}
+  else if(section){section.nodes.push(el);el.remove();}
+ });
+ if(!groups.length)return;
+ var nav=document.createElement('div');nav.className='aqua-tabs';
+ var list=document.createElement('div');list.className='aqua-page-list';
+ var pagerDoc=document.createElement('div');pagerDoc.innerHTML=uiPagerMarkup('aquaPager');
+ panel.append(nav,list,pagerDoc.firstElementChild);
+ var tabs=groups.map(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g.name.replace(/^[^가-힣]+/,'');b.onclick=function(){aquaManageGroup=i;aquaManagePage=0;draw()};nav.append(b);return b});
+ function draw(){
+  aquaManageGroup=Math.min(aquaManageGroup,groups.length-1);
+  tabs.forEach(function(b,i){b.classList.toggle('selected',i===aquaManageGroup)});
+  list.replaceChildren();
+  groups.forEach(function(g,i){var box=document.createElement('div');box.className='aqua-group';box.hidden=i!==aquaManageGroup;g.nodes.forEach(function(el){box.append(el)});list.append(box)});
+  uiPager(list.children[aquaManageGroup],$('aquaPager'),4,aquaManagePage,null,function(p){aquaManagePage=p});
+ }draw();
 }
 function drawOcto(now){
  // The baby octopus fishes FROM ABOVE the surface; only the line is vector-rendered.
@@ -2128,7 +2251,7 @@ setMode=function(mode){
   view=mode;
   $('navGrow').classList.remove('active');
   $('navShop').classList.toggle('active',mode==='shop');
-  $('navGear').classList.toggle('active',mode==='gear');
+  $('navGear').classList.add('active');
   $('stageNo').textContent=mode==='shop'?'TACKLE SHOP':'MY EQUIPMENT';
   $('stageName').textContent=mode==='shop'?'장비 구매':'장착 장비 및 스탯';
   $('hintTitle').textContent=mode==='shop'?'장비를 구매해 보세요':'장착·강화로 능력을 높여보세요';
@@ -2140,7 +2263,7 @@ setMode=function(mode){
  }
 };
 $('navShop').onclick=function(){setMode('shop')};
-$('navGear').onclick=function(){setMode('gear')};
+$('navGear').onclick=function(){gearPage=0;gearStatsOpen=false;setMode('gear')};
 function buildFish(){
  fish=[];
  for(var i=0;i<16;i++){
@@ -2393,7 +2516,7 @@ function rodHandlingHtml(gear,lv){
   '</b> · 제동력 <b>'+brake+'</b> · 흔들림 <b>'+Math.round(p.wobble)+'px/s</b></p>';
 }
 
-var equipmentCategory='rod';
+var equipmentCategory='rod',gearPage=0,shopPage=0,gearStatsOpen=false;
 function equipmentItem(cat,id){
  var rows=gearCatalog[cat]||[],i=rows.findIndex(function(v){return v[0]===id});
  return i<0?null:{id:rows[i][0],name:rows[i][1],desc:rows[i][2],price:rows[i][3],color:rows[i][4],tier:i};
@@ -2448,7 +2571,7 @@ function equipmentIconMarkup(cat,item){
  return '<div class="shop-icon" style="border-color:'+item.color+';color:'+item.color+'">'+gearIcons[cat]+'</div>';
 }
 function renderEquipment(){
- var slots='<div class="loadout-heading"><h3>장비 슬롯</h3><small>장비를 눌러 보유 장비 변경 및 강화</small></div><div class="loadout-slots">'+Object.keys(gearCatalog).map(function(cat){
+ var slots='<div class="loadout-slots">'+Object.keys(gearCatalog).map(function(cat){
   var g=selectedGear(cat);
   return '<button type="button" data-gear-slot="'+cat+'" class="loadout-slot '+(equipmentCategory===cat?'selected':'')+'"><span class="loadout-icon">'+(cat==='rod'?'<img class="loadout-rod-img" src="'+rodBitmapPath(g.id)+'" alt="">':
   cat==='bait'?'<span class="loadout-bait-img" role="img" aria-label="'+escapeHtml(g.name)+
@@ -2462,19 +2585,20 @@ function renderEquipment(){
   var delta=next.map(function(v,i){var d=+(v[1]-now[i][1]).toFixed(1);return d?(v[0]+' '+(d>0?'+':'')+d+v[2]):''}).filter(Boolean).join(' · ');
   return '<article class="shop-card '+(equipped?'equipped':'')+'">'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
    '<span class="shop-badge">'+(equipped?'● 장착 중':'보유 장비')+'</span><span class="shop-badge">TIER '+(item.tier+1)+'</span><span class="shop-badge">LV '+lv+'/10</span>'+
-   '<p>'+escapeHtml(item.desc)+'</p>'+(cat==='bait'?'<p class="bait-special-desc">✦ '+escapeHtml(baitTraitPreview(item,lv))+'</p>':'')+
+   '<p class="item-trait">'+escapeHtml(cat==='bait'?baitTraitPreview(item,lv):item.desc)+'</p>'+ 
    equipmentMetricsHtml(cat,item,lv,equipped?null:current)+
    '<div class="shop-progress"><i style="width:'+(lv*10)+'%"></i></div>'+
-   '<div class="loadout-next">'+(max?'최대 강화 완료':'다음 강화 → '+(delta||'성능 유지'))+'</div>'+
+   '<div class="loadout-next" title="'+escapeHtml(delta)+'">'+(max?'최대 강화 완료':'다음 강화 → '+(delta||'성능 유지'))+'</div>'+
    '<div class="loadout-actions"><button type="button" data-loadout="equip" data-gear-id="'+item.id+'" '+(equipped?'disabled':'')+'>'+(equipped?'장착 중 ✓':'장착하기')+'</button>'+
    '<button type="button" data-loadout="upgrade" data-gear-id="'+item.id+'" '+(max||save.coins<cost?'disabled':'')+'>'+(max?'MAX':'◈ '+cost.toLocaleString()+' 강화')+'</button></div></div></article>';
  }).join('');
- openPanel('나의 장비 · EQUIPMENT','5개 장비 슬롯 · 보유 장비 장착 및 10단계 강화',
-  slots+equipmentSummary()+
-  '<div class="loadout-heading"><h3>'+gearIcons[cat]+' '+gearCategoryNames[cat]+' · 보유 '+owned.length+'/'+gearCatalog[cat].length+'</h3><small>장비별 독립 강화 · 미보유 장비는 상점에서 구매</small></div>'+
-  '<div class="loadout-hint">▲▼는 현재 장착 장비와의 스탯 차이입니다. 장착 변경이나 강화가 실제 낚시 성능에 적용됩니다.</div>'+
-  '<div class="shop-grid">'+cards+'</div><p class="loadout-hint"><button type="button" class="smallbtn" id="gearToShop">🛒 새 장비 구매</button></p>');
- document.querySelectorAll('[data-gear-slot]').forEach(function(b){b.onclick=function(){equipmentCategory=this.dataset.gearSlot;renderEquipment()}});
+ openPanel('장비','',
+  '<div class="gear-toolbar"><div class="gear-balance">◈ '+save.coins.toLocaleString()+'</div><button type="button" class="smallbtn" id="gearStatsToggle">능력치</button><button type="button" class="smallbtn gear-transition" id="gearToShop">🛒 상점</button></div>'+
+  slots+'<div id="gearSummary" hidden>'+equipmentSummary()+'</div><div class="shop-grid" id="gearCards">'+cards+'</div>'+uiPagerMarkup('gearPager'));
+ uiPager($('gearCards'),$('gearPager'),2,gearPage,null,function(p){gearPage=p});
+ function syncStats(){ $('gearSummary').hidden=!gearStatsOpen;$('gearCards').hidden=gearStatsOpen;$('gearPager').hidden=gearStatsOpen;$('gearStatsToggle').textContent=gearStatsOpen?'장비 목록':'능력치'; }
+ $('gearStatsToggle').onclick=function(){gearStatsOpen=!gearStatsOpen;syncStats()};syncStats();
+ document.querySelectorAll('[data-gear-slot]').forEach(function(b){b.onclick=function(){equipmentCategory=this.dataset.gearSlot;gearPage=0;gearStatsOpen=false;renderEquipment()}});
  document.querySelectorAll('[data-loadout]').forEach(function(b){b.onclick=function(){
   var cat=equipmentCategory,item=equipmentItem(cat,this.dataset.gearId),action=this.dataset.loadout;
   if(!item||!save.gearOwned[cat].includes(item.id))return;
@@ -2491,7 +2615,7 @@ function renderEquipment(){
      window.octoSidekicksSupport(time,gearPower('helper'));
   renderEquipment();
  }});
- $('gearToShop').onclick=function(){shopCategory=equipmentCategory;setMode('shop')};
+ $('gearToShop').onclick=function(){shopCategory=equipmentCategory;shopPage=0;setMode('shop')};
 }
 function renderShop(){
  var tabs='<div class="shop-controls"><div class="shop-tabs">'+Object.keys(gearCatalog).map(function(cat){
@@ -2510,24 +2634,24 @@ function renderShop(){
   var cat=shopCategory,owned=save.gearOwned[cat].includes(item.id),lv=gearLevel(cat,item.id),current=selectedGear(cat);
   return '<article class="shop-card '+(current.id===item.id?'equipped':'')+'">'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
    '<span class="shop-badge">'+(current.id===item.id?'● 장착 중':owned?'보유 중':'미보유')+'</span><span class="shop-badge">TIER '+(item.tier+1)+'</span><span class="shop-badge">LV '+lv+'/10</span>'+
-   '<p>'+escapeHtml(item.desc)+'</p>'+(cat==='bait'?'<p class="bait-special-desc">✦ '+escapeHtml(baitTraitPreview(item,lv))+'</p>':'')+
+   '<p class="item-trait">'+escapeHtml(cat==='bait'?baitTraitPreview(item,lv):item.desc)+'</p>'+ 
    equipmentMetricsHtml(cat,item,lv,owned?null:current)+
    '<div class="shop-buttons"><button type="button" data-shop-buy="'+item.id+'" '+(owned||save.coins<item.price?'disabled':'')+'>'+(owned?'보유 중 ✓':'◈ '+item.price.toLocaleString()+' 구매')+'</button></div></div></article>';
  }).join('');
- openPanel('장비 상점 · '+Object.keys(gearCatalog).reduce(function(n,key){return n+gearCatalog[key].length},0)+'가지 장비','낚싯대 · 미끼 · 어망 · 응원단 · 피버 문어 / 구매 전용',
-  '<div class="shop-hint">보유 진주 <b style="color:#ffe0aa">◈ '+save.coins.toLocaleString()+
-  '</b> · 상점에서는 <b>구매만</b> 가능합니다. 장착과 강화는 <button type="button" class="smallbtn" id="shopToGear">🎒 장비 메뉴</button>에서 진행하세요.</div>'+
-  tabs+'<div class="shop-grid">'+cards+'</div>');
+ openPanel('상점','',
+  '<div class="gear-toolbar"><div class="gear-balance">◈ '+save.coins.toLocaleString()+'</div><button type="button" class="smallbtn gear-transition" id="shopToGear">🎒 장비</button></div>'+
+  tabs+'<div class="shop-grid" id="shopCards">'+cards+'</div>'+uiPagerMarkup('shopPager'));
+ uiPager($('shopCards'),$('shopPager'),2,shopPage,null,function(p){shopPage=p});
  $('shopSort').value=shopSort;
- $('shopSort').onchange=function(){shopSort=this.value;renderShop()};
- document.querySelectorAll('[data-shop-tab]').forEach(function(b){b.onclick=function(){shopCategory=b.dataset.shopTab;renderShop()}});
+ $('shopSort').onchange=function(){shopSort=this.value;shopPage=0;renderShop()};
+ document.querySelectorAll('[data-shop-tab]').forEach(function(b){b.onclick=function(){shopCategory=b.dataset.shopTab;shopPage=0;renderShop()}});
  document.querySelectorAll('[data-shop-buy]').forEach(function(b){b.onclick=function(){
   var item=equipmentItem(shopCategory,b.dataset.shopBuy);
   if(!item||save.gearOwned[shopCategory].includes(item.id)||save.coins<item.price)return;
   save.coins-=item.price;save.gearOwned[shopCategory].push(item.id);
   persist();updateStats();playFoley('purchase');renderShop();
  }});
- $('shopToGear').onclick=function(){equipmentCategory=shopCategory;setMode('gear')};
+ $('shopToGear').onclick=function(){equipmentCategory=shopCategory;gearPage=0;gearStatsOpen=false;setMode('gear')};
 }
 function buildFish(){
  fish=[];var bp=gearPower('bait'),lt=selectedGear('bait').tier;

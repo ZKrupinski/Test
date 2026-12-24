@@ -36,7 +36,7 @@ function element(id){
     addEventListener(k,cb){listeners[k]=cb},
     appendChild(node){this.children.push(node)},setAttribute(){},getContext(){return ctx},toDataURL(){return 'data:image/png;base64,AA=='},
     setPointerCapture(){},getBoundingClientRect(){return{left:0,top:0,width:1280,height:720}},
-    querySelectorAll(){return[]}
+    querySelectorAll(){return[]},querySelector(sel){return element(id+':'+sel)},options:[]
   };
   obj.parentElement=obj;
   elements.set(id,obj);
@@ -45,6 +45,7 @@ function element(id){
 let created=0;
 const document={
   getElementById:element,
+  querySelector:sel=>element(sel),
   createElement:tag=>element(tag+'-mock-'+(++created)),
   addEventListener(k,fn){listeners['document:'+k]=fn;},
   querySelectorAll(selector){
@@ -590,7 +591,7 @@ assert.equal(stick.classList.contains('visible'),false,'Joystick must hide on re
 step(10);
 assert.equal(typeof frame,'function');
 // Shop catalog must render all 4 tabs and allow changing the sort field.
-element('navShop').onclick();
+element('navGear').onclick();element('gearToShop').onclick();
 const catalog=element('panelBody').innerHTML;
 for(const name of ['낚싯대','미끼','어망','응원단','피버 문어'])assert.ok(catalog.includes(name),name+' missing');
 assert.ok(catalog.includes('data-shop-tab="rod"'),'Rod tab missing');
@@ -612,7 +613,7 @@ assert.match(equipmentScreen,/현재 장착 스탯/,'Equipment stats summary mis
 assert.match(equipmentScreen,/data-gear-slot="rod"/,'Equipment slots missing');
 assert.match(equipmentScreen,/data-loadout="upgrade"/,'Equipment upgrades missing');
 assert.match(equipmentScreen,/data-loadout="equip"/,'Equipment equipping missing');
-element('navShop').onclick();
+element('navGear').onclick();element('gearToShop').onclick();
 const sort=element('shopSort');assert.equal(typeof sort.onchange,'function');
 sort.value='level';sort.onchange();step(12);
 assert.ok(element('panelBody').innerHTML.includes('shop-card'),'Shop should remain rendered');
@@ -1697,13 +1698,13 @@ console.log('PASS: rare Fever targets visibly reel up, evade at mouth, return al
  assert.match(html,/#panelBody \.book-cards\{[\s\S]*?grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,
   'The codex should display wide four-column picture-first cards');
  assert.match(html,/#panelBody \.book-cards \.card\{[\s\S]*?aspect-ratio:1\.78\/1/,
-  'Each codex card must have a landscape footprint');
+  'Original codex aspect rule remains for compatibility before paginated layout override');
  assert.match(html,/#panelBody \.book-fish-thumb img\{[\s\S]*?object-fit:contain/,
   'Fish illustrations must fill the available thumbnail area without cropping');
  assert.match(html,/#panelBody \.book-cards \.book-fish-card\.locked \.book-fish-thumb img\{\s*filter:brightness\(0\) drop-shadow/,
   'Locked species must display a clean black silhouette preserving PNG transparency');
  assert.match(html,/#panelBody \.book-fish-caption\{[\s\S]*?white-space:nowrap/,
-  'Species name and detail must share one unwrapped line beneath the image');
+  'Original codex caption rule remains; mobile polish overrides with two readable lines');
  game.renderCodex(-1,'');
  const markup=element('panelBody').innerHTML;
  const thumbs=[...markup.matchAll(/<div class="book-fish-thumb"><img src="\.\/assets\/fish\/individual\/(F\d{3})\.png\?v=20261109-codexfix"[^>]+>/g)];
@@ -1770,7 +1771,7 @@ console.log('PASS: rare Fever targets visibly reel up, evade at mouth, return al
  assert.equal((previewHtml.match(/data-human-owned="1"/g)||[]).length,33,
   'Test preview must show all 33 active original humans as acquired');
 }
-console.log('PASS: codex displays 304 original high-res fish PNGs in landscape cards, black silhouettes for unowned and one-line captions');
+console.log('PASS: codex displays 304 original high-res fish PNGs in landscape cards, black silhouettes for unowned and readable paginated captions');
 // Difficulty is driven by true movement decisions, not by a label or
 // reduced capture probability alone. Rarity increases speed, turning,
 // unsynchronized dashes and awareness of the player's approaching lure.

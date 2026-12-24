@@ -119,7 +119,7 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   assert.match(await page.locator('#panelDesc').textContent(),new RegExp('특수 생물 0/'+specialCount+' ·'));
   assert.equal(await page.locator('.book-fish-thumb img').evaluateAll(ims=>ims.every(im=>im.complete&&im.naturalWidth>0)),true);
   await page.evaluate(()=>window.__sceneQA.own());
-  for(const id of ['navTank','aquaPlay','aquaPlay','navShop','navGear','navBook','closePanel']){await page.click('#'+id);await ready();if(await page.locator('#aquaSaleClose').isVisible())await page.click('#aquaSaleClose');}
+  for(const id of ['navTank','aquaPlay','aquaPlay','navShop','navGear','navBook','closePanel']){if(id==='navShop'){await page.click('#navGear');await ready();await page.click('#gearToShop')}else await page.click('#'+id);await ready();if(await page.locator('#aquaSaleClose').isVisible())await page.click('#aquaSaleClose');}
   // Repeated real UI navigation must never leave tank creatures piled up
   // on the edges, or produce non-finite human animation clocks.
   const assertTank=async(label)=>{
@@ -146,7 +146,7 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   };
   for(const destination of ['navBook','navShop','navGear']){
    await page.click('#navTank');await ready();await assertTank('before '+destination);
-   await page.click('#'+destination);await ready();
+   if(destination==='navShop'){await page.click('#navGear');await ready();await page.click('#gearToShop')}else await page.click('#'+destination);await ready();
   }
   // Move from the tank into its fishing interaction, abandon the session
   // through a different menu, then reopen the aquarium.
@@ -236,6 +236,33 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   await page.click('#closePanel');await ready();
   assert.equal(await page.locator('#characterLevelHud').textContent(),'LV. '+g.level);
   console.log('PASS current character level HUD matches growth and updates on returning to fishing; hidden in menus');
+  await page.setViewportSize({width:844,height:390});
+  const panelFits=async(label)=>{
+   const layout=await page.evaluate(()=>{
+    const p=document.querySelector('#panel'),b=document.querySelector('#panelBody'),r=p.getBoundingClientRect();
+    const all=[...b.querySelectorAll('button:not([hidden]),input,select')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
+    return {p:p.scrollHeight-p.clientHeight,b:b.scrollHeight-b.clientHeight,buttons:all.every(n=>{const q=n.getBoundingClientRect();return q.left>=r.left-2&&q.right<=r.right+2&&q.top>=r.top-2&&q.bottom<=r.bottom+2})};
+   });
+   assert.ok(layout.p<=1&&layout.b<=1&&layout.buttons,label+' must fit without clipping: '+JSON.stringify(layout));
+  };
+  assert.equal(await page.locator('header nav button:visible').count(),5);
+  assert.equal(await page.locator('#navShop').isVisible(),false);
+  await page.click('#navFish');await ready();
+  assert.equal(await page.locator('.zone-card:visible').count(),12);await panelFits('12 stage cards');
+  await page.click('#navBook');await ready();
+  assert.equal(await page.locator('.book-cards .card:visible').count(),8);await panelFits('book');
+  const oldBook=await page.locator('.book-cards .card:visible').first().getAttribute('data-name');
+  await page.click('#bookPager .page-next');
+  assert.notEqual(await page.locator('.book-cards .card:visible').first().getAttribute('data-name'),oldBook);
+  await page.fill('#search',oldBook);assert.equal(await page.locator('.book-cards .card:visible').first().getAttribute('data-name'),oldBook);
+  await page.fill('#search','');assert.equal(await page.locator('.book-cards .card:visible').count(),8);
+  await page.click('#navGear');await ready();await panelFits('equipment');
+  await page.click('#gearStatsToggle');assert.equal(await page.locator('.loadout-stat:visible').count(),10);await panelFits('equipment stats');
+  await page.click('#gearStatsToggle');await page.click('#gearToShop');await ready();await panelFits('shop');
+  for(const cat of ['rod','bait','net','helper','octopus']){await page.click('[data-shop-tab="'+cat+'"]');await panelFits('shop '+cat);assert.equal(await page.locator('.shop-card:visible').count(),2);}
+  await page.click('#shopPager .page-next');assert.equal(await page.locator('.shop-card:visible').count(),2);
+  await page.click('#shopToGear');await ready();await panelFits('gear return');
+  console.log('PASS mobile menu polish: 5 primary entries, 12 illustrated stages, book pages/search, gear stats and all shop categories without scroll');
   assert.deepEqual(errors,[]);
   console.log('PASS browser: delayed stage holds simulation/input, automatic 503 recovery with hidden button, all thumbnails ready, aquarium/gear, 12 habitats, portrait layout');
  }finally{await browser.close();server.close();}
