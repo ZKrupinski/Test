@@ -293,5 +293,5 @@ const live=source.slice(source.lastIndexOf('function success(){'),source.indexOf
 assert.match(live,/if\(!aquariumSale\)\{owned\[id\]=.*recordBookDiscovery\(human\?'human':'fish',id,fresh\);\}/);
 assert.match(source,/if\(!aquariumFishingActive\)\{save\.owned\[f\.sp\.id\]=.*recordBookDiscovery\('fish',f\.sp\.id,freshCatch\);\}/);
 assert.match(source,/recordBookDiscovery\('human',id,freshHuman\)/);
-assert.match(source,/bookRecentDiscoveryCard\(\)\+tool\+cards/);
+assert.match(source,/tool\+bookRecentDiscoveryCard\(\)\+'<\/div>'\+cards\+uiPagerMarkup\('bookPager'\)/);
 console.log('PASS: one recent first-capture codex pin; duplicates, aquarium sales, stale IDs, saved state and approved art covered');

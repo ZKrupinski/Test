@@ -256,12 +256,20 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   assert.notEqual(await page.locator('.book-cards .card:visible').first().getAttribute('data-name'),oldBook);
   await page.fill('#search',oldBook);assert.equal(await page.locator('.book-cards .card:visible').first().getAttribute('data-name'),oldBook);
   await page.fill('#search','');assert.equal(await page.locator('.book-cards .card:visible').count(),8);
-  await page.click('#navGear');await ready();await panelFits('equipment');
+  await page.click('#navGear');await ready();await panelFits('equipment');assert.equal(await page.locator('#gearCards .shop-card:visible').count(),1);
   await page.click('#gearStatsToggle');assert.equal(await page.locator('.loadout-stat:visible').count(),10);await panelFits('equipment stats');
   await page.click('#gearStatsToggle');await page.click('#gearToShop');await ready();await panelFits('shop');
   for(const cat of ['rod','bait','net','helper','octopus']){await page.click('[data-shop-tab="'+cat+'"]');await panelFits('shop '+cat);assert.equal(await page.locator('.shop-card:visible').count(),2);}
   await page.click('#shopPager .page-next');assert.equal(await page.locator('.shop-card:visible').count(),2);
   await page.click('#shopToGear');await ready();await panelFits('gear return');
+  await page.click('#navTank');await ready();
+  if(await page.locator('#aquaSaleClose').isVisible())await page.click('#aquaSaleClose');
+  await page.click('#aquaManage');assert.equal(await page.locator('#sideinfo').isVisible(),true);
+  const aquariumFit=await page.locator('#sideinfo').evaluate(el=>el.scrollHeight-el.clientHeight);
+  assert.ok(aquariumFit<=1,'Aquarium manager fits: '+aquariumFit);
+  assert.ok(await page.locator('.aqua-tabs button').count()>=2);
+  await page.locator('.aqua-tabs button').filter({hasText:'물고기 배치'}).click();
+  assert.ok(await page.locator('.aqua-group:visible .slot:visible').count()<=3);
   console.log('PASS mobile menu polish: 5 primary entries, 12 illustrated stages, book pages/search, gear stats and all shop categories without scroll');
   assert.deepEqual(errors,[]);
   console.log('PASS browser: delayed stage holds simulation/input, automatic 503 recovery with hidden button, all thumbnails ready, aquarium/gear, 12 habitats, portrait layout');
