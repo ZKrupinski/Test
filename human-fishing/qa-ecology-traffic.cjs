@@ -16,6 +16,7 @@ let now=0,id=0;
 const W=1280,fish=[],hum=[];
 const env={
  console,Math,W,fish,hum,hook:null,view:'fish',aquariumFishingActive:true,
+ save:{up:[0,0,0],owned:{},catches:0,fever:{activations:0}},
  aquariumSpawnTimer:0,aquariumHumanSpawnTimer:0,aquariumExhibitTarget:0,cast:{active:true},
  feverFx:null,escapeFx:null,catchFx:null,bob:{x:640,y:450},time:0,
  eco:{t:0,fishTimer:0,humanTimer:0,next:100,school:0,contests:0},
@@ -38,6 +39,9 @@ const env={
 };
 vm.createContext(env);
 // Isolate the collision/steering engine without unrelated camera rendering.
+const evoStart=script.indexOf('var evolutionSkills=['),evoEnd=script.indexOf('function evolutionCost(',evoStart);
+assert.ok(evoStart>=0&&evoEnd>evoStart);
+vm.runInContext(script.slice(evoStart,evoEnd),env,{filename:'growth-state.js'});
 vm.runInContext(code,env,{filename:'eco-traffic.js'});
 const make=(x,y,dir,n)=>({
  ecoId:++id,sp:{rarity:'COMMON',index:0,name:'참다랑어'},
