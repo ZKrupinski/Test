@@ -654,6 +654,19 @@ header nav button.active{border:2px solid #ffdb8c;background:linear-gradient(#ff
 .aqua-tabs{gap:5px;margin:4px 0;padding:3px 0}
 .aqua-tabs button{flex:0 0 80px;min-width:80px;height:51px;min-height:51px;padding:2px;font-size:28px;line-height:1}
 
+/* Inventory occupies the artwork slot, not the old 160px icon square.
+   Display-only crop of the six original 1050x800 rod PNGs: x30..791, y130..590.
+   The actual rod sprites, gameplay dimensions and source assets are unchanged. */
+.inventory-tile{overflow:hidden;gap:5px;padding:8px 6px}
+.inventory-art{flex:1 1 0;min-height:0;min-width:0;width:100%;display:grid;place-items:center;container-type:size;overflow:hidden}
+.inventory-tile .inventory-name,.inventory-tile .inventory-value{flex:none}
+.inventory-tile .inventory-art .shop-icon,#gearTiles .inventory-tile:only-child .inventory-art .shop-icon{width:min(96cqw,98cqh,360px);height:auto;min-width:0;aspect-ratio:1;font-size:clamp(42px,min(62cqw,72cqh),220px);line-height:1;flex:none;overflow:hidden}
+.inventory-tile .inventory-art .rod-bitmap-preview,#gearTiles .inventory-tile:only-child .inventory-art .rod-bitmap-preview{position:relative;width:min(98cqw,165cqh,560px);height:auto;aspect-ratio:761/460;max-width:none;border-radius:0}
+.inventory-tile .inventory-art .rod-bitmap-preview img{position:absolute;width:137.97635%;height:auto;max-width:none;max-height:none;left:-3.94218%;top:-28.26087%;object-fit:initial}
+.inventory-tile .inventory-art .bait-bitmap-preview,#gearTiles .inventory-tile:only-child .inventory-art .bait-bitmap-preview{width:min(98cqw,98cqh,300px);height:auto;aspect-ratio:1}
+.book-inspect-panel{width:54%;max-width:740px;height:68%;max-height:460px;padding:14px 20px 12px;border-radius:20px}
+.book-inspect-caption strong{font-size:37px}
+.book-inspect-caption span{font-size:23px}
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
 <nav aria-label="게임 메뉴"><button id="navFish" class="active" aria-label="낚시" title="낚시"><span aria-hidden="true">🎣</span></button><button id="navHuman" hidden>🧑 인간낚시</button><button id="navTank" aria-label="수족관" title="수족관"><span aria-hidden="true">🐠</span></button><button id="navBook" aria-label="도감" title="도감"><span aria-hidden="true">📖</span></button><button id="navGrow" aria-label="성장" title="성장"><span aria-hidden="true">🐙</span></button><button id="navGear" aria-label="장비" title="장비"><span aria-hidden="true">🎒</span></button><button id="navShop" hidden aria-hidden="true" tabindex="-1">상점</button></nav></header>
@@ -1041,7 +1054,7 @@ function uiInventoryTiles(prefix,cat,items,focused,detailHtml,forShop){
  var tileMarkup=items.map(function(item){
   var owned=save.gearOwned[cat].includes(item.id),equipped=item.id===current.id,lv=gearLevel(cat,item.id);
   var info=equipped?'장착 중':forShop?(owned?'보유':'◈ '+item.price.toLocaleString()):'LV. '+lv;
-  return '<button type="button" class="inventory-tile '+(equipped?'equipped ':'')+(item.id===focused?'selected':'')+'" data-inventory-id="'+item.id+'" aria-pressed="'+(item.id===focused)+'" aria-label="'+escapeHtml(item.name+' '+info)+'">'+equipmentIconMarkup(cat,item)+
+  return '<button type="button" class="inventory-tile '+(equipped?'equipped ':'')+(item.id===focused?'selected':'')+'" data-inventory-id="'+item.id+'" aria-pressed="'+(item.id===focused)+'" aria-label="'+escapeHtml(item.name+' '+info)+'"><div class="inventory-art">'+equipmentIconMarkup(cat,item)+'</div>'+
    '<span class="inventory-name">'+escapeHtml(item.name)+'</span><span class="inventory-value">'+info+'</span></button>';
  }).join('');
  return '<div class="inventory-layout" id="'+prefix+'Layout"><div class="inventory-tiles" id="'+prefix+'Tiles" style="--cols:'+(items.length>5?Math.ceil(items.length/2):Math.max(1,items.length))+';--rows:'+(items.length>5?2:1)+'">'+tileMarkup+'</div><div class="inventory-detail" id="'+prefix+'Cards">'+detailHtml+'</div></div>';
@@ -1699,8 +1712,10 @@ function humanExhibitIds(){
  return humanCodexDisplayOrder().slice(start,start+8).map(function(item){return String(item.id)});
 }
 $('navHuman').style.display='none';
-$('navFish').textContent='🎣 스테이지 선택';
-$('navTank').textContent='🐠 생물 아쿠아리움';
+$('navFish').setAttribute('aria-label','스테이지 선택');
+$('navFish').setAttribute('title','스테이지 선택');
+$('navTank').setAttribute('aria-label','생물 아쿠아리움');
+$('navTank').setAttribute('title','생물 아쿠아리움');
 $('navBook').setAttribute('aria-label','통합 도감');
 $('action').innerHTML='찌 놓기<br>포획';
 function isBossHumanId(id){return Number(id)>=20&&Number(id)<24}

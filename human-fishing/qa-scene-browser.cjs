@@ -249,9 +249,9 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   assert.equal(await page.locator('#navShop').isVisible(),false);
   const compact=await page.evaluate(()=>{
    const n=document.querySelector('header nav'),r=n.getBoundingClientRect(),w=document.querySelector('.wrap').getBoundingClientRect(),btns=[...n.querySelectorAll('button:not([hidden])')];
-   return {ratio:r.width/w.width,right:r.right<=w.right+1,left:r.left>=w.left+w.width*.70,labels:btns.every(b=>b.getAttribute('aria-label'))};
+   return {ratio:r.width/w.width,right:r.right<=w.right+1,left:r.left>=w.left+w.width*.70,labels:btns.every(b=>b.getAttribute('aria-label')),icons:btns.every(b=>{const i=b.querySelector('span');return i&&i.textContent.trim()&&parseFloat(getComputedStyle(i).fontSize)>=30&&i.getBoundingClientRect().width>0&&i.getBoundingClientRect().height>0})};
   });
-  assert.ok(compact.ratio<.27&&compact.left&&compact.right&&compact.labels,'Compact corner icons: '+JSON.stringify(compact));
+  assert.ok(compact.ratio<.27&&compact.left&&compact.right&&compact.labels&&compact.icons,'Compact corner icons: '+JSON.stringify(compact));
   await page.click('#navFish');await ready();
   assert.equal(await page.locator('.zone-card:visible').count(),12);await panelFits('12 stage cards');
   await page.click('#navBook');await ready();
@@ -265,6 +265,8 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   const oldName=await unseen.getAttribute('data-name');
   await unseen.click();
   assert.equal(await page.locator('#bookInspect').isVisible(),true);
+  const inspectSize=await page.locator('#bookInspect').evaluate(o=>{const r=o.getBoundingClientRect(),p=o.querySelector('.book-inspect-panel').getBoundingClientRect();return {w:p.width/r.width,h:p.height/r.height}});
+  assert.ok(inspectSize.w>=.40&&inspectSize.w<=.60&&inspectSize.h>=.50&&inspectSize.h<=.74,'Moderate codex detail size '+JSON.stringify(inspectSize));
   assert.equal(await page.locator('#bookInspect .book-inspect-caption strong').textContent(),'???');
   assert.match(await page.locator('#bookInspect img').evaluate(n=>getComputedStyle(n).filter),/brightness\(0\)/);
   await page.click('.book-inspect-close');
@@ -287,6 +289,23 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
    assert.equal(await tiles.count(),expected);assert.equal(await page.locator('#shopTiles .inventory-tile:visible').count(),expected);
    const fits=await page.locator('#shopTiles').evaluate(g=>{const b=g.getBoundingClientRect();return [...g.children].every(x=>{const r=x.getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1&&r.right<=b.right+1&&r.left>=b.left-1})});
    assert.equal(fits,true,'All items fit in the display grid '+cat);
+   if(cat==='rod'){
+    await page.waitForFunction(()=>[...document.querySelectorAll('#shopTiles .rod-bitmap-preview img')].every(im=>im.complete&&im.naturalWidth>0));
+    const rods=await page.locator('#shopTiles .inventory-tile').evaluateAll(tiles=>tiles.map(t=>{
+     const im=t.querySelector('img'),r=t.getBoundingClientRect(),a=im.parentElement.getBoundingClientRect(),b=im.getBoundingClientRect();
+     const c=document.createElement('canvas');c.width=105;c.height=80;const g=c.getContext('2d');g.drawImage(im,0,0,105,80);const pix=g.getImageData(0,0,105,80).data;
+     let x0=105,y0=80,x1=0,y1=0;
+     for(let y=0;y<80;y++)for(let x=0;x<105;x++)if(pix[(y*105+x)*4+3]>24){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1)}
+     const left=b.left+x0/105*b.width,right=b.left+x1/105*b.width,top=b.top+y0/80*b.height,bottom=b.top+y1/80*b.height;
+     return {id:t.dataset.inventoryId,fill:(right-left)/r.width,inside:left>=a.left-2&&right<=a.right+2&&top>=a.top-2&&bottom<=a.bottom+2};
+    }));
+    assert.ok(rods.every(r=>r.fill>=.82&&r.inside),'Original painted rod silhouettes fill the tiles without cropping: '+JSON.stringify(rods));
+    console.log('PASS 6 rod art coverage',rods);
+   }
+   if(cat==='bait'){
+    const icons=await page.locator('#shopTiles .inventory-tile').evaluateAll(tiles=>tiles.map(t=>{const i=t.querySelector('.bait-bitmap-preview'),a=t.getBoundingClientRect(),r=i.getBoundingClientRect();return {fill:r.width/a.width,square:Math.abs(r.width-r.height)<2,bitmap:getComputedStyle(i).backgroundImage.includes('hanging_baits10_v3.webp')}}));
+    assert.ok(icons.every(i=>i.fill>=.80&&i.square&&i.bitmap),'All bait art fits its slot: '+JSON.stringify(icons));
+   }
    const last=await tiles.last().getAttribute('data-inventory-id');
    await tiles.last().click();
    assert.equal(await page.locator('#shopCards .shop-card:visible').getAttribute('data-item-id'),last);
