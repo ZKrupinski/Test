@@ -27,14 +27,14 @@ const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient
 function element(id){
   if(elements.has(id))return elements.get(id);
   const classes=new Set();
-  const obj={id,style:style(),dataset:{},value:'',textContent:'',innerHTML:'',
+  const obj={id,style:style(),dataset:{},children:[],value:'',textContent:'',innerHTML:'',
     classList:{
       add(k){classes.add(k)},remove(k){classes.delete(k)},
       toggle(k,v){if(v===undefined)v=!classes.has(k);v?classes.add(k):classes.delete(k);return v},
       contains(k){return classes.has(k)}
     },onclick:null,onchange:null,oninput:null,
     addEventListener(k,cb){listeners[k]=cb},
-    appendChild(){},setAttribute(){},getContext(){return ctx},
+    appendChild(node){this.children.push(node)},setAttribute(){},getContext(){return ctx},toDataURL(){return 'data:image/png;base64,AA=='},
     setPointerCapture(){},getBoundingClientRect(){return{left:0,top:0,width:1280,height:720}},
     querySelectorAll(){return[]}
   };
@@ -42,9 +42,10 @@ function element(id){
   elements.set(id,obj);
   return obj;
 }
+let created=0;
 const document={
   getElementById:element,
-  createElement:element,
+  createElement:tag=>element(tag+'-mock-'+(++created)),
   addEventListener(k,fn){listeners['document:'+k]=fn;},
   querySelectorAll(selector){
     // Return mock controls for catalog category tabs so that handlers get wired.
@@ -61,7 +62,7 @@ const document={
 let clock=300, frame=null;
 const mock={document,window:{addEventListener(){}},navigator:{vibrate(){}},console,Math,performance:{now(){return clock}},
  localStorage:{getItem(k){return memory.get(k)||null},setItem(k,v){memory.set(k,v)}},
- requestAnimationFrame(cb){frame=cb}
+ requestAnimationFrame(cb){frame=cb},setTimeout(){return 1},clearTimeout(){}
 };
 const instrumented=script.replace(/\}\)\(\);\s*$/,String.raw`
 window.__hfTest={
@@ -348,23 +349,13 @@ assert.match(script,/var tip=rodTip\(time\),/,
   'Rod bend must use twenty-four smoothly joined runtime display strips');
  assert.ok(segments.every(x=>x[0]===image),
   'All deforming strips must sample one and the same unmodified PNG');
- const tuna=element('rodTuneToggle'),panel=element('rodTunePanel');
- tuna.onclick();
- assert.ok(panel.classList.contains('visible'),'In-game rod tuning must open');
- element('rodTuneSpecies').value='bamboo';element('rodTuneSpecies').onchange();
- element('rodTuneBack').value='175';element('rodTuneBack').oninput();
- assert.equal(game.getSave().rodMotionOverrides.bamboo.back,1.75,
-  'Each rod must save its own tuning values');
- assert.ok(game.rodSettings({id:'bamboo',tier:1}).back>settings.back,
-  'Tuning updates should affect the render pose immediately');
- element('rodTuneReelTest').onclick();
- element('rodTuneBig').onclick();
- element('rodTuneSnap').onclick();
- element('rodTuneReset').onclick();
- assert.equal(game.getSave().rodMotionOverrides.bamboo,undefined,
-  'Rod tuning resets only the selected equipment');
- element('rodTuneClose').onclick();
- assert.ok(!panel.classList.contains('visible'),'Rod tuning must close');
+ assert.match(html,/hidden inert id="rodTuneToggle"/,'Release hides the debug rod tuner');
+ const presets=rodIds.map((id,tier)=>game.rodSettings({id,tier}));
+ assert.equal(new Set(presets.map(x=>JSON.stringify(x))).size,6,'Automatic per-rod settings remain distinct');
+ game.getSave().rodMotionOverrides.bamboo={back:1.75};
+ assert.equal(game.rodSettings({id:'bamboo',tier:1}).back,presets[1].back,
+  'Old manual overrides cannot supersede automatic rod presets');
+ delete game.getSave().rodMotionOverrides.bamboo;
 }
 const idleBlock=script.slice(script.indexOf('function nextPlayerOctoIdle(){'),
  script.indexOf('function playerOctoCue(',script.indexOf('function nextPlayerOctoIdle(){')));
@@ -817,9 +808,8 @@ for(const sourceFacing of [-1,1])for(const swimFacing of [-1,1]){
  assert.ok(calls.every(call=>call[0]===image),
   'Every strip must come from the same original, unmodified PNG');
  mock.window.HumanFishingArt=original;
+ assert.match(html,/hidden inert type="button" id="motionTuneToggle"/,'Release hides the debug fish tuner');
  element('motionTuneToggle').onclick();
- assert.ok(element('motionTunePanel').classList.contains('visible'),
-  'Motion-tuning controls must open inside the game');
  element('motionSpecies').value=proto.id;
  element('motionSpecies').onchange();
  element('motionAmp').value='0';element('motionAmp').oninput();

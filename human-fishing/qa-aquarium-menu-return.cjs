@@ -15,7 +15,9 @@ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294
 const math=Object.assign(Object.create(Math),{random});
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),rnd=(a,b)=>a+(b-a)*random();
 const species=Array.from({length:12},(_,i)=>({id:'F'+String(i+1).padStart(3,'0')}));
+let feverResets=0;
 const c={
+ resetFeverForStage(){feverResets++;},
  Math:math,W:1280,WATER_SURFACE_Y:293,clamp,rnd,time:12,
  view:'tank',zone:0,save:{humanPlaced:['8','21','3','24'],owned:Object.fromEntries(species.map(sp=>[sp.id,1]))},
  humans:Array.from({length:38},(_,i)=>'Human '+i),fish:[],hum:[],
@@ -101,6 +103,7 @@ c.aquariumFishingActive=true;c.view='fish';
 const setModeNow=c.setMode;
 c.setMode=function(mode){c.queuedMode=mode;c.runSceneSwitch=()=>setModeNow(mode);};
 c.aquariumReturnToExhibit();
+assert.equal(feverResets,1,'Leaving aquarium Play clears stage Fever');
 assert.equal(c.queuedMode,'tank');
 assert.equal(c.aquariumPreserveReturn,true,
  'Return flag must survive until the delayed resource gate completes');

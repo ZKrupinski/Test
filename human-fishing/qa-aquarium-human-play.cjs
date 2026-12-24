@@ -22,7 +22,9 @@ assert(start>0&&end>start,'Aquarium game transition functions not found');
 const fx=body.slice(start,end);
 const elements={};
 const $=id=>elements[id]??={classList:{add(){},remove(){},toggle(){}}};
+let feverResets=0;
 const c={
+ resetFeverForStage(){feverResets++;},
  save:{humanPlaced:['8','21','3'],owned:{F001:1}},
  humanExhibitIds(){return c.save.humanPlaced;},humans:Array.from({length:24},(_,i)=>'H'+i),
  isActiveHumanId(id){return typeof c.humans[Number(id)]==='string';},
@@ -44,6 +46,7 @@ const c={
 vm.createContext(c);
 vm.runInContext(fx,c,{filename:'aquarium-transition.js'});
 c.aquariumBeginPlay();
+assert.equal(feverResets,1,'Entering a different fishing stage resets Fever');
 assert.equal(c.aquariumFishingActive,true);
 assert.equal(c.hum.length,3,'All three placed humans must remain in Play');
 assert.deepEqual(Array.from(c.hum,x=>x.id),[8,21,3],'Same displayed IDs required');
