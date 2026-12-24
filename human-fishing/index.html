@@ -447,13 +447,14 @@ header .brand{display:none!important}header{justify-content:flex-end}
 .evo-lamps{display:flex;gap:4px;align-items:center;justify-content:center}
 .evo-lamps i{width:19px;height:12px;border:1px solid #4e8c99;background:#052635;box-shadow:inset 0 2px 4px #00121b;border-radius:5px}
 .evo-lamps i.lit{background:linear-gradient(#fff8bf,#f3ba48);border-color:#ffed9b;box-shadow:0 0 7px #ffcd5277}
-.evo-hero{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;isolation:isolate;padding-bottom:70px}
+.evo-hero{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;isolation:isolate;padding-bottom:101px}
 .evo-halo{position:absolute;z-index:-1;width:95%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#9ae0e025,#83d5c911 40%,#a2ecdc19 58%,transparent 70%);border:2px solid #a5e4da35;box-shadow:0 0 38px #8ff0e329,inset 0 0 35px #83dedb36}
 .evo-hero img{display:block;width:94%;height:auto;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 8px #041f2caa);animation:evoBob 2.8s ease-in-out infinite}
-.evo-slots{position:absolute;bottom:3px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:9px;height:78px}
-.evo-slots>b{font-size:25px;white-space:nowrap;color:#ffdf99}
-.evo-slot{display:grid;place-items:center;width:66px;height:66px;border:2px solid #d6b66a;background:#142b42cc;border-radius:50%;padding:2px}
+.evo-slots{position:absolute;bottom:3px;left:0;right:0;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:4px 7px;height:99px}
+.evo-slots>b{flex-basis:100%;text-align:center;font-size:25px;line-height:27px;white-space:nowrap;color:#ffdf99}
+.evo-slot{display:grid;place-items:center;width:62px;height:62px;border:2px solid #d6b66a;background:#142b42cc;border-radius:50%;padding:2px}
 .evo-slot.empty{font-size:33px;color:#8aafbb;border:2px dashed #689ba3}
+.evo-slot.slot-locked{border-color:#415a6b;color:#abc0ca;background:#061e30;display:flex;flex-direction:column;justify-content:center;gap:1px;font-size:18px;line-height:20px;opacity:.78}.evo-slot.slot-locked b{font-size:16px;color:#a8c8d2}
 .evo-details{display:grid;grid-template-columns:124px minmax(0,1fr) auto;align-items:center;gap:16px;border:2px solid #73b2ba;border-radius:19px;background:linear-gradient(135deg,#0e4054,#0a223b);padding:6px 17px;box-shadow:inset 0 0 0 3px #0b283b,0 5px 10px #00172585;min-width:0}
 .evo-detail-icon{width:116px}
 .evo-description{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;line-height:1.1;min-width:0}
@@ -741,7 +742,8 @@ function humanMouthWeakspot(h,now){
  // avatar size, codex thumbnail, or body-hitbox behavior.
  var mouth=geometry.mouth,boss=isBossHumanId(h.id),sister=Number(h.id)>=35;
  var factor=boss?1.15:sister?1.11:1.05;
- return{x:mouth.x,y:mouth.y,rx:mouth.rx*factor,ry:mouth.ry*factor,
+ var sense=typeof evolutionPassive==='function'?evolutionPassive(1)*1.4:0;
+ return{x:mouth.x,y:mouth.y,rx:mouth.rx*factor+sense,ry:mouth.ry*factor+sense,
   facing:mouth.facing};
 }
 function humanBodyContact(h,point){
@@ -844,7 +846,7 @@ function ordinaryFishingTarget(){
 }
 function nearest(){return captureCueActive()?{obj:captureCue.obj,kind:captureCue.kind}:ordinaryFishingTarget()}
 function release(){if(hook||view!=='fish'&&view!=='human')return;var found=nearest();ripple(bob.x,bob.y);if(found){hook={obj:found,kind:view,elapsed:0,startX:found.x,startY:found.y,originX:bob.x,originY:bob.y};$('hintTitle').textContent='입질 성공!';$('hint').textContent='당겨 올리는 중…';spawnParticles(bob.x,bob.y,12,'water')}else{announce('💧','앗, 놓쳤다!','움직이는 생물 가까이 찌를 놓아보세요.');$('hintTitle').textContent='다시 찌를 움직여보세요';spawnParticles(bob.x,bob.y,8,'water')}}
-function success(){var o=hook.obj, human=hook.kind==='human',id=human?String(o.id):o.sp.id,name=human?humans[o.id]:o.sp.name,owned=human?save.human:save.owned,fresh=!owned[id];owned[id]=(owned[id]||0)+1;var reward=(human?55:15)+(human?o.id*4:o.sp.index>=18?85:o.sp.index>=14?35:0)+save.up[2]*4;save.coins+=reward;save.catches++;if(!human&&save.placed.length===0)save.placed.push(id);persist();updateStats();announce(human?'🧑':'🐟',fresh?'NEW! '+name:name+' 포획!',(fresh?'도감에 새로 등록 · ':'')+'진주 +'+reward);beep('catch');spawnParticles(420,260,28,'gold');hook=null;buildFish();buildHum();$('hintTitle').textContent='다음 대상을 낚아보세요!';$('hint').textContent='찌를 드래그한 뒤 손을 놓으면 자동 포획';}
+function success(){var o=hook.obj, human=hook.kind==='human',id=human?String(o.id):o.sp.id,name=human?humans[o.id]:o.sp.name,owned=human?save.human:save.owned,fresh=!owned[id];owned[id]=(owned[id]||0)+1;var reward=(human?55:15)+(human?o.id*4:o.sp.index>=18?85:o.sp.index>=14?35:0)+evolutionPassive(2)*4;save.coins+=reward;save.catches++;if(!human&&save.placed.length===0)save.placed.push(id);persist();updateStats();announce(human?'🧑':'🐟',fresh?'NEW! '+name:name+' 포획!',(fresh?'도감에 새로 등록 · ':'')+'진주 +'+reward);beep('catch');spawnParticles(420,260,28,'gold');hook=null;buildFish();buildHum();$('hintTitle').textContent='다음 대상을 낚아보세요!';$('hint').textContent='찌를 드래그한 뒤 손을 놓으면 자동 포획';}
 canvas.addEventListener('pointerdown',onBaitPointerDown);
 canvas.addEventListener('pointermove',onBaitPointerMove);
 canvas.addEventListener('pointerup',onBaitPointerUp);
@@ -859,8 +861,8 @@ function renderBook(filter,query){filter=filter===undefined?-1:Number(filter);qu
 // OCTO EVOLUTION: permanent three legacy stats + five selectable automatic skills.
 // Save IDs are append-only; no ownership, equipment or legacy levels are migrated.
 var evolutionSkills=[
- {id:'power',name:'촉수 근력',effect:'릴 시간',metric:'−',unit:'초',step:.08,legacy:0},
- {id:'sense',name:'낚시 감각',effect:'인간 포획 범위',metric:'+',unit:'px',step:14,legacy:1},
+ {id:'power',name:'촉수 근력',effect:'물고기 릴 시간',metric:'−',unit:'초',step:.08,legacy:0},
+ {id:'sense',name:'낚시 감각',effect:'인간 입질 범위',metric:'+',unit:'px',step:1.4,legacy:1},
  {id:'pearl',name:'진주 수집',effect:'기본 포획 보상',metric:'+',unit:'',step:4,legacy:2},
  {id:'ink',name:'먹물 구름',effect:'탈출 물고기 감속',metric:'',unit:'초',step:.6,base:1,gate:'catch',need:12},
  {id:'grip',name:'이중 흡착',effect:'실패 시 재기회',metric:'',unit:'%',step:4,gate:'book',need:12},
@@ -869,27 +871,48 @@ var evolutionSkills=[
  {id:'master',name:'피버 마스터',effect:'피버 후 첫 칸 충전',metric:'',unit:'%',step:12,gate:'fever',need:4}
 ];
 var evoSelected=0,evoCombo=0,evoStill=0,evoPulseTimer=0,evoValidated=null;
+// Growth level is 1 + total acquired ranks; upgrading any skill unlocks slots.
+var evolutionSlotGates=[1,1,4,11,21];
+function evolutionRankValue(n){return clamp(Math.floor(Number(n)||0),0,5)}
+function evolutionLegacyLevel(i){return evolutionRankValue(save.up&&save.up[i])}
+function evolutionGrowthFrom(levels){
+ return 1+[0,1,2].reduce(function(sum,i){return sum+evolutionLegacyLevel(i)},0)+levels.reduce(function(sum,v){return sum+evolutionRankValue(v)},0)
+}
+function evolutionCapacityFrom(levels){
+ var lv=evolutionGrowthFrom(levels);return evolutionSlotGates.filter(function(gate){return lv>=gate}).length;
+}
 function evolutionState(){
  var e=save.evolution;
- if(e&&e===evoValidated)return e;
+ if(e&&e===evoValidated&&e._version===2)return e;
  e=e&&typeof e==='object'?e:{};
- var levels=evolutionSkills.slice(3).map(function(_,i){return clamp(Math.floor(Number(e.levels&&e.levels[i])||0),0,5)});
- var equipped=Array.isArray(e.equipped)?e.equipped.filter(function(id,i,a){var k=evolutionSkills.findIndex(function(s){return s.id===id});return k>=3&&levels[k-3]>0&&a.indexOf(id)===i}).slice(0,2):[];
- return evoValidated=save.evolution={_version:1,levels:levels,equipped:equipped};
+ var levels=evolutionSkills.slice(3).map(function(_,i){return evolutionRankValue(e.levels&&e.levels[i])});
+ var equipped=Array.isArray(e.equipped)?e.equipped.filter(function(id,i,a){var k=evolutionSkills.findIndex(function(s){return s.id===id});return k>=0&&(k<3?evolutionLegacyLevel(k):levels[k-3])>0&&a.indexOf(id)===i}):[];
+ var cap=evolutionCapacityFrom(levels);
+ // On upgrade from v1, keep explicitly equipped skills first; fill available
+ // slots with previously always-on, trained legacy passives. Never erase ranks.
+ if(e._version!==2)[0,1,2].forEach(function(i){
+  var id=evolutionSkills[i].id;if(evolutionLegacyLevel(i)>0&&!equipped.includes(id)&&equipped.length<cap)equipped.push(id)
+ });
+ return evoValidated=save.evolution={_version:2,levels:levels,equipped:equipped.slice(0,cap)};
 }
+function evolutionGrowthLevel(){return evolutionGrowthFrom(evolutionState().levels)}
+function evolutionCapacity(){return evolutionCapacityFrom(evolutionState().levels)}
+
 function evolutionProgress(s){
  if(s.gate==='catch')return Math.max(0,Number(save.catches)||0);
  if(s.gate==='book')return Object.keys(save.owned||{}).filter(function(id){return save.owned[id]>0}).length;
  if(s.gate==='fever')return Math.max(0,Number(save.fever&&save.fever.activations)||0);
  return Infinity;
 }
-function evolutionLevel(i){return i<3?clamp(Number(save.up[i])||0,0,5):evolutionState().levels[i-3]}
+function evolutionLevel(i){return i<3?evolutionLegacyLevel(i):evolutionState().levels[i-3]}
 function evolutionUnlocked(i){return i<3||evolutionLevel(i)>0||evolutionProgress(evolutionSkills[i])>=evolutionSkills[i].need}
 function evolutionActive(id){
- if(typeof aquariumFishingActive!=='undefined'&&aquariumFishingActive)return 0;
  var e=evolutionState(),i=evolutionSkills.findIndex(function(s){return s.id===id});
- return i>=3&&e.equipped.includes(id)?evolutionLevel(i):0;
+ if(i<0||!e.equipped.includes(id))return 0;
+ if(i>=3&&typeof aquariumFishingActive!=='undefined'&&aquariumFishingActive)return 0;
+ return evolutionLevel(i);
 }
+function evolutionPassive(i){return i>=0&&i<3?evolutionActive(evolutionSkills[i].id):0}
 function evolutionCost(i){var lv=evolutionLevel(i);return i<3?80+lv*70:180+lv*130}
 function evolutionValue(i,lv){var s=evolutionSkills[i],n=lv?(s.base||0)+s.step*lv:0;return (n?s.metric:'')+(Math.round(n*100)/100)+s.unit}
 function evolutionIcon(i,cls){
@@ -901,20 +924,24 @@ function evolutionNode(i){
  '<span class="evo-node-name">'+s.name+'</span><span class="evo-lamps">'+Array.from({length:5},function(_,n){return '<i class="'+(n<lv?'lit':'')+'"></i>'}).join('')+'</span><b class="evo-level">'+(open?'Lv. '+lv:'🔒')+'</b></button>';
 }
 function evolutionDetail(){
- var i=evoSelected,s=evolutionSkills[i],lv=evolutionLevel(i),open=evolutionUnlocked(i),eq=evolutionState().equipped.includes(s.id),full=evolutionState().equipped.length>=2;
+ var i=evoSelected,s=evolutionSkills[i],lv=evolutionLevel(i),open=evolutionUnlocked(i),eq=evolutionState().equipped.includes(s.id),full=evolutionState().equipped.length>=evolutionCapacity();
  var gateLabel={catch:'포획',book:'도감',fever:'피버'};
  var detail=!open?'<span class="evo-delta">'+gateLabel[s.gate]+' <b>'+Math.min(s.need,evolutionProgress(s))+' / '+s.need+'</b></span>':
  '<span class="evo-delta"><b>'+evolutionValue(i,lv)+'</b>'+(lv<5?' <span>→</span> <strong>'+evolutionValue(i,lv+1)+'</strong>':' <strong>MAX</strong>')+'</span>';
  return '<div class="evo-detail-icon">'+evolutionIcon(i)+'</div><div class="evo-description"><b>'+s.name+'</b><span>'+s.effect+'</span>'+detail+'</div><div class="evo-actions">'+
- (i>=3&&lv>0?'<button data-evo-equip="'+i+'" class="evo-equip" '+(!eq&&full?'disabled':'')+'>'+(eq?'해제':full?'장착 2/2':'장착')+'</button>':'')+
+ (lv>0?'<button data-evo-equip="'+i+'" class="evo-equip" '+(!eq&&full?'disabled':'')+'>'+(eq?'해제':full?'장착 '+evolutionCapacity()+'/'+evolutionCapacity():'장착')+'</button>':'')+
  '<button class="evo-buy" data-evo-buy="'+i+'" '+(!open||lv>=5||save.coins<evolutionCost(i)?'disabled':'')+'>'+(lv>=5?'MAX':!open?'잠김':(lv?'강화':'습득')+'　◈ '+evolutionCost(i).toLocaleString())+'</button></div>';
 }
 function evolutionMarkup(){
- var e=evolutionState(),sum=evolutionSkills.reduce(function(t,s,i){return t+evolutionLevel(i)},0);
- var slot=[0,1].map(function(pos){var i=evolutionSkills.findIndex(function(s){return s.id===e.equipped[pos]});return i>=3?'<button class="evo-slot" data-evo-node="'+i+'" aria-label="'+evolutionSkills[i].name+'">'+evolutionIcon(i)+'</button>':'<span class="evo-slot empty">+</span>'}).join('');
- return '<div id="octoEvolution"><div class="evo-topline"><span>OCTO EVOLUTION <b>'+sum+' / 40</b></span><strong>◈ '+save.coins.toLocaleString()+'</strong></div><div class="evo-board">'+
+ var e=evolutionState(),level=evolutionGrowthLevel(),capacity=evolutionCapacity();
+ var slot=evolutionSlotGates.map(function(gate,pos){
+  var i=evolutionSkills.findIndex(function(s){return s.id===e.equipped[pos]});
+  if(pos>=capacity)return '<span class="evo-slot slot-locked" aria-label="레벨 '+gate+' 해금"><span>🔒</span><b>Lv.'+gate+'</b></span>';
+  return i>=0?'<button class="evo-slot" data-evo-node="'+i+'" aria-label="'+evolutionSkills[i].name+'">'+evolutionIcon(i)+'</button>':'<span class="evo-slot empty">+</span>';
+ }).join('');
+ return '<div id="octoEvolution"><div class="evo-topline"><span>OCTO EVOLUTION <b>Lv. '+level+'</b></span><strong>◈ '+save.coins.toLocaleString()+'</strong></div><div class="evo-board">'+
  '<div class="evo-wing">'+[0,1,2,3].map(evolutionNode).join('')+'</div>'+
- '<div class="evo-hero"><div class="evo-halo"></div><img src="./assets/octopus/ui/evolution-hero.webp?v=1" alt="주인공 문어" draggable="false"><div class="evo-slots"><b>스킬 '+e.equipped.length+'/2</b>'+slot+'</div></div>'+
+ '<div class="evo-hero"><div class="evo-halo"></div><img src="./assets/octopus/ui/evolution-hero.webp?v=1" alt="주인공 문어" draggable="false"><div class="evo-slots"><b>스킬 '+e.equipped.length+'/'+capacity+'</b>'+slot+'</div></div>'+
  '<div class="evo-wing">'+[4,5,6,7].map(evolutionNode).join('')+'</div></div><div class="evo-details">'+evolutionDetail()+'</div></div>';
 }
 function renderGrow(){openPanel('문어 성장','',evolutionMarkup())}
@@ -929,15 +956,17 @@ document.addEventListener('click',function(e){
  if(b.dataset.evoBuy!==undefined){
   var i=Number(b.dataset.evoBuy),lv=evolutionLevel(i),cost=evolutionCost(i);
   if(!evolutionUnlocked(i)||lv>=5||save.coins<cost)return;
+  var state=evolutionState();
   save.coins-=cost;
   if(i<3)save.up[i]=lv+1;
-  else{var state=evolutionState();state.levels[i-3]=lv+1;if(lv===0&&state.equipped.length<2)state.equipped.push(evolutionSkills[i].id)}
+  else state.levels[i-3]=lv+1;
+  if(lv===0&&state.equipped.length<evolutionCapacity())state.equipped.push(evolutionSkills[i].id);
   persist();updateStats();playFoley('upgrade');evolutionRefresh(true);return;
  }
  if(b.dataset.evoEquip!==undefined){
   var i=Number(b.dataset.evoEquip),state=evolutionState(),id=evolutionSkills[i].id,at=state.equipped.indexOf(id);
   if(at>=0)state.equipped.splice(at,1);
-  else if(state.equipped.length<2&&evolutionLevel(i)>0)state.equipped.push(id);
+  else if(state.equipped.length<evolutionCapacity()&&evolutionLevel(i)>0)state.equipped.push(id);
   else return;
   persist();playFoley('equip');evolutionRefresh(false);
  }
@@ -1439,7 +1468,7 @@ function particleFrame(dt){
 }
 function tick(stamp){var dt=Math.min((stamp-last)/1000,.045);last=stamp;time+=dt;ctx.clearRect(0,0,1280,720);if(view==='human'){backgroundHuman()}else if(view==='tank'){drawingTank(time)}else{sea(false);coral(time)}if(view==='fish'||view==='book'||view==='grow'){fish.forEach(function(a){if(!hook||a!==hook.obj){a.x+=a.vx*dt*60;a.phase+=dt*.4;if(a.x<300||a.x>1195)a.vx*=-1}drawFish(a,time)})}
 if(view==='human'){hum.forEach(function(a){if(!hook||a!==hook.obj){a.x+=a.vx*dt*55;if(a.x<345||a.x>1200)a.vx*=-1}humanIcon(a,time)})}
-if(view!=='tank'){drawOcto(time);if(view==='fish'||view==='human'){if(hook){hook.elapsed+=dt;var t=ease(hook.elapsed/(1.10-save.up[0]*.08)),o=hook.obj;o.x=mix(hook.startX,430,t);o.y=mix(hook.startY,315-100*Math.sin(t*Math.PI),t);bob.x=o.x;bob.y=o.y;if(hook.elapsed>1.2-save.up[0]*.08)success()}drawLine();if(!hook)drawBob()}}
+if(view!=='tank'){drawOcto(time);if(view==='fish'||view==='human'){if(hook){hook.elapsed+=dt;var t=ease(hook.elapsed/(1.10-evolutionPassive(0)*.08)),o=hook.obj;o.x=mix(hook.startX,430,t);o.y=mix(hook.startY,315-100*Math.sin(t*Math.PI),t);bob.x=o.x;bob.y=o.y;if(hook.elapsed>1.2-evolutionPassive(0)*.08)success()}drawLine();if(!hook)drawBob()}}
 /* Old outlined bubble renderer removed in favor of independent bitmap atlas. */
 particleFrame(dt);if(bannerTimer>0){bannerTimer-=dt;if(bannerTimer<=0)$('banner').classList.remove('visible')}requestAnimationFrame(tick)}
 
@@ -1515,11 +1544,11 @@ function setMode(m){
 function nearest(){
  var best=null,score=1,kind='';
  fish.forEach(function(a){
-  var d=Math.hypot(a.x-bob.x,a.y-bob.y)/(135+save.up[1]*20);
+  var d=Math.hypot(a.x-bob.x,a.y-bob.y)/(135+evolutionPassive(1)*20);
   if(d<score){score=d;best=a;kind='fish'}
  });
  hum.forEach(function(a){
-  var d=Math.hypot(a.x-bob.x,a.y+22-bob.y)/(117+save.up[1]*14+(isBossHumanId(a.id)?40:0));
+  var d=Math.hypot(a.x-bob.x,a.y+22-bob.y)/(117+evolutionPassive(1)*14+(isBossHumanId(a.id)?40:0));
   if(d<score){score=d;best=a;kind='human'}
  });
  return best?{obj:best,kind:kind}:null;
@@ -1557,7 +1586,7 @@ function success(){
  var o=hook.obj,human=hook.kind==='human',id=human?String(o.id):o.sp.id;
  var name=human?humans[o.id]:o.sp.name,owned=human?save.human:save.owned,fresh=!owned[id];
  owned[id]=(owned[id]||0)+1;
- var reward=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+save.up[2]*4;
+ var reward=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+evolutionPassive(2)*4;
  save.coins+=reward;save.catches++;
  if(human&&save.humanPlaced.length===0)save.humanPlaced.push(id);
  if(!human&&save.placed.length===0)save.placed.push(id);
@@ -2055,7 +2084,7 @@ function tick(stamp){
   if(view==='fish'){
    if(hook){
     hook.elapsed+=dt;
-    var duration=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-save.up[0]*.08);
+    var duration=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-evolutionPassive(0)*.08);
     var p=ease(hook.elapsed/duration),o=hook.obj;
     o.x=mix(hook.startX,390,p)+ (hook.kind==='human'?Math.sin(time*21)*(1-p)*15:0);
     o.y=mix(hook.startY,260-55*Math.sin(p*Math.PI),p);
@@ -2133,11 +2162,11 @@ function buildHum(){
 function nearest(){
  var best=null,score=1,kind='',rod=save.shop.rod,bait=save.shop.bait;
  fish.forEach(function(f){
-  var d=Math.hypot(f.x-bob.x,f.y-bob.y)/(135+save.up[1]*20+rod*16+bait*6);
+  var d=Math.hypot(f.x-bob.x,f.y-bob.y)/(135+evolutionPassive(1)*20+rod*16+bait*6);
   if(d<score){score=d;best=f;kind='fish'}
  });
  hum.forEach(function(h){
-  var d=Math.hypot(h.x-bob.x,h.y+22-bob.y)/(117+save.up[1]*14+(isBossHumanId(h.id)?40:0)+rod*16+bait*9);
+  var d=Math.hypot(h.x-bob.x,h.y+22-bob.y)/(117+evolutionPassive(1)*14+(isBossHumanId(h.id)?40:0)+rod*16+bait*9);
   if(d<score){score=d;best=h;kind='human'}
  });
  return best?{obj:best,kind:kind}:null;
@@ -2147,7 +2176,7 @@ function success(){
  var name=human?humans[o.id]:o.sp.name,owned=human?save.human:save.owned,fresh=!owned[id];
  var extra=save.shop.net>0&&Math.random()<save.shop.net*.08,qty=extra?2:1;
  owned[id]=(owned[id]||0)+qty;
- var base=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+save.up[2]*4;
+ var base=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+evolutionPassive(2)*4;
  var reward=Math.floor(base*(1+save.shop.net*.04));
  save.coins+=reward;save.catches++;
  if(human&&save.humanPlaced.length===0)save.humanPlaced.push(id);
@@ -2225,7 +2254,7 @@ function tick(stamp){
   if(view==='fish'){
    if(hook){
     hook.elapsed+=dt;
-    var rawDuration=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-save.up[0]*.08);
+    var rawDuration=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-evolutionPassive(0)*.08);
     var duration=Math.max(.58,rawDuration*(1-save.shop.rod*.05-save.shop.helper*.02));
     var p=ease(hook.elapsed/duration),o=hook.obj;
     o.x=mix(hook.startX,390,p)+(hook.kind==='human'?Math.sin(time*21)*(1-p)*15:0);
@@ -2396,7 +2425,7 @@ function equipmentSummary(){
  var data=[
  ['미끼 이동 속도',rod.speed+'px/s'],
  ['일반 입질 접촉 반경',baitCenterRadius().toFixed(2)+'px'],
- ['인간 포획 반경',(107+save.up[1]*14+rp*11+bp*8)+'px'],
+ ['인간 입질 보정','+'+(evolutionPassive(1)*1.4).toFixed(1)+'px'],
  ['보스 인간 출현',+(Math.min(.72,.11+bp*.014+bait.tier*.024)*100).toFixed(1)+'%'],
  ['추가 포획 확률',+(Math.min(.85,np*.054)*100).toFixed(1)+'%'],
  ['진주 보상','+'+(np*2.5).toFixed(1)+'%'],
@@ -2526,7 +2555,7 @@ function success(){
  var aquariumSale=aquariumFishingActive&&!human;
  // Aquarium catches pay only shop currency, without acquiring or using owned fish.
  if(!aquariumSale){owned[id]=(owned[id]||0)+qty;recordBookDiscovery(human?'human':'fish',id,fresh);}
- var base=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+save.up[2]*4;
+ var base=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+evolutionPassive(2)*4;
  var reward=aquariumSale?aquariumUnitSalePrice(o.sp)*qty:Math.floor(base*(1+power*.025));
  var baitSpecial=baitTrait();
  if(baitSpecial.type==='pearlBonus')reward=Math.round(reward*(1+baitSpecial.power));
@@ -3141,7 +3170,7 @@ function playerOctoPose(now){
  if(hook){
   // On reeling, the MAIN octopus begins opening immediately, reaches full
   // gape by ~63% of ascent and holds while the fish struggles near her mouth.
-  var base=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-save.up[0]*.08);
+  var base=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-evolutionPassive(0)*.08);
   var duration=hook.travelDuration||Math.max(.56,
    base*(1-gearPower('rod')*.035-gearPower('helper')*.012));
   var target=hook.willEscape?(hook.escapeAt||.88):1;
@@ -4114,7 +4143,7 @@ function tick(stamp){
   // This keeps the bitmap lure and the reel path synchronized to the same frame.
   if(view==='fish'&&!introEntrance.active&&hook){
     hook.elapsed+=dt;
-    var baseDuration=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-save.up[0]*.08);
+    var baseDuration=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-evolutionPassive(0)*.08);
     var duration=Math.max(.56,baseDuration*(1-gearPower('rod')*.035-gearPower('helper')*.012));
     var o=hook.obj,p=clamp(hook.elapsed/duration,0,1);
     hook.travelDuration=duration;
@@ -6861,7 +6890,7 @@ function activateOctoFever(){
    // Aquarium catches pay money only; unsuccessful pulls pay nothing.
    if(!aquariumFishingActive){save.owned[f.sp.id]=(save.owned[f.sp.id]||0)+n;recordBookDiscovery('fish',f.sp.id,freshCatch);}
    var reward=aquariumFishingActive?aquariumUnitSalePrice(f.sp)*n:
-    Math.floor((14+f.sp.index*5+save.up[2]*4)*(1+net*.025));
+    Math.floor((14+f.sp.index*5+evolutionPassive(2)*4)*(1+net*.025));
    var baitSpecial=baitTrait();
    if(baitSpecial.type==='pearlBonus')reward=Math.round(reward*(1+baitSpecial.power));
    save.coins+=reward;save.catches+=n;coins+=reward;

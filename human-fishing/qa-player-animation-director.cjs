@@ -17,6 +17,9 @@ const env={
  gearPower:()=>0,clamp:(v,min,max)=>Math.max(min,Math.min(max,v))
 };
 vm.createContext(env);
+const evoStart=src.indexOf('var evolutionSkills=['),evoEnd=src.indexOf('function evolutionCost(',evoStart);
+assert.ok(evoStart>=0&&evoEnd>evoStart);
+vm.runInContext(src.slice(evoStart,evoEnd),env,{filename:'growth-state.js'});
 vm.runInContext(src.slice(a,b),env,{filename:'player-pose-director.js'});
 function pose(t){env.time=t;return env.playerOctoPose(t)}
 assert.equal(env.PLAYER_ANIM_RATE,.91,'Rate change must be subtle');

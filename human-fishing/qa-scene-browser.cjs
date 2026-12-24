@@ -36,10 +36,10 @@ window.__sceneQA={state:()=>({time,view,zone}),introRig:()=>({
   }
   return{tier,anchorChanges,bodyChanges,w:a.width,h:a.height};
  })
-}),evolutionSeed:(unlocked)=>{save.coins=3000;save.up=[2,1,3];save.catches=unlocked?80:0;
+}),evolutionSeed:(unlocked)=>{save.coins=3000;save.up=unlocked?[2,1,3]:[0,0,0];save.catches=unlocked?80:0;
  save.evolution=undefined;save.fever.activations=unlocked?5:0;save.owned={};
  if(unlocked)species.slice(0,12).forEach(sp=>save.owned[sp.id]=1);
- persist();updateStats();},evolution:()=>({coins:save.coins,legacy:save.up,levels:evolutionState().levels,equipped:evolutionState().equipped}),own:()=>{save.owned.F001=2;save.owned.F021=1;save.owned.F201=1;},
+ persist();updateStats();},evolution:()=>({coins:save.coins,legacy:save.up,levels:evolutionState().levels,equipped:evolutionState().equipped,cap:evolutionCapacity(),level:evolutionGrowthLevel(),active:[0,1,2].map(evolutionPassive)}),evolutionHigh:()=>{save.coins=3000;save.up=[5,5,5];save.evolution={_version:2,levels:[1,1,1,1,0],equipped:['power','sense','pearl','ink']};persist();updateStats()},own:()=>{save.owned.F001=2;save.owned.F021=1;save.owned.F201=1;},
 exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
  fish:aquariumFishActors.map(a=>({id:a.sp&&a.sp.id,x:a.x,y:a.y,speed:a.speed})),
  humans:aquariumHumanActors.map(h=>({id:h.id,slot:h.aquariumSlot,
@@ -186,25 +186,43 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   };
   await page.evaluate(()=>window.__sceneQA.evolutionSeed(false));await growthLayout();
   assert.equal(await page.locator('.evo-node.locked').count(),5);
-  await page.click('[data-evo-node="3"]');
+  assert.equal(await page.locator('.evo-slot.slot-locked').count(),3);
+  await page.click('.evo-node[data-evo-node="3"]');
   assert.equal(await page.locator('[data-evo-buy="3"]').isDisabled(),true);
+  for(const i of [0,1,2]){await page.click('.evo-node[data-evo-node="'+i+'"]');await page.click('[data-evo-buy="'+i+'"]');}
+  let g=await page.evaluate(()=>window.__sceneQA.evolution());
+  assert.deepEqual(g.legacy,[1,1,1]);assert.deepEqual(g.equipped,['power','sense','pearl']);
+  assert.deepEqual(g.active,[1,1,1]);assert.equal(g.cap,3);assert.equal(g.level,4);
+  assert.equal(await page.locator('.evo-slot.slot-locked').count(),2);
+  await page.click('.evo-node[data-evo-node="0"]');await page.click('[data-evo-equip="0"]');
+  assert.deepEqual((await page.evaluate(()=>window.__sceneQA.evolution())).active,[0,1,1]);
+  await page.click('[data-evo-equip="0"]');
+  assert.deepEqual((await page.evaluate(()=>window.__sceneQA.evolution())).active,[1,1,1]);
   await page.evaluate(()=>window.__sceneQA.evolutionSeed(true));
   await page.setViewportSize({width:1536,height:864});await growthLayout();
   assert.equal(await page.locator('.evo-node.locked').count(),0);
   for(const i of [3,4,5]){await page.click('.evo-node[data-evo-node="'+i+'"]');await page.click('[data-evo-buy="'+i+'"]');}
-  let g=await page.evaluate(()=>window.__sceneQA.evolution());
-  assert.deepEqual(g.legacy,[2,1,3]);assert.deepEqual(g.levels,[1,1,1,0,0]);assert.deepEqual(g.equipped,['ink','grip']);assert.equal(g.coins,2460);
-  assert.equal(await page.locator('[data-evo-equip="5"]').isDisabled(),true);
-  await page.click('.evo-node[data-evo-node="3"]');await page.click('[data-evo-equip="3"]');
-  await page.click('.evo-node[data-evo-node="5"]');await page.click('[data-evo-equip="5"]');
-  await page.click('.evo-node[data-evo-node="0"]');await page.click('[data-evo-buy="0"]');
   g=await page.evaluate(()=>window.__sceneQA.evolution());
-  assert.deepEqual(g.legacy,[3,1,3]);assert.deepEqual(g.equipped,['grip','dance']);assert.equal(g.coins,2240);
+  assert.deepEqual(g.legacy,[2,1,3]);assert.deepEqual(g.levels,[1,1,1,0,0]);assert.deepEqual(g.equipped,['power','sense','pearl']);assert.equal(g.coins,2460);assert.equal(g.cap,3);
+  assert.equal(await page.locator('[data-evo-equip="5"]').isDisabled(),true);
+  await page.click('.evo-node[data-evo-node="0"]');await page.click('[data-evo-buy="0"]');
+  g=await page.evaluate(()=>window.__sceneQA.evolution());assert.equal(g.level,11);assert.equal(g.cap,4);
+  await page.click('.evo-node[data-evo-node="5"]');await page.click('[data-evo-equip="5"]');
+  assert.deepEqual((await page.evaluate(()=>window.__sceneQA.evolution())).equipped,['power','sense','pearl','dance']);
+  await page.evaluate(()=>window.__sceneQA.evolutionHigh());await growthLayout();
+  g=await page.evaluate(()=>window.__sceneQA.evolution());assert.equal(g.cap,4);assert.equal(g.level,20);
+  await page.click('.evo-node[data-evo-node="7"]');await page.click('[data-evo-buy="7"]');
+  g=await page.evaluate(()=>window.__sceneQA.evolution());assert.equal(g.cap,5);assert.equal(g.level,21);
+  assert.deepEqual(g.equipped,['power','sense','pearl','ink','master']);
+  await page.click('.evo-node[data-evo-node="4"]');assert.equal(await page.locator('[data-evo-equip="4"]').isDisabled(),true);
+  await page.click('.evo-node[data-evo-node="1"]');await page.click('[data-evo-equip="1"]');
+  await page.click('.evo-node[data-evo-node="4"]');await page.click('[data-evo-equip="4"]');
+  g=await page.evaluate(()=>window.__sceneQA.evolution());assert.deepEqual(g.equipped,['power','pearl','ink','master','grip']);assert.deepEqual(g.active,[5,0,5]);
   await page.setViewportSize({width:844,height:390});await growthLayout();
   await page.setViewportSize({width:390,height:844});await growthLayout();
   assert.deepEqual(await page.evaluate(()=>window.__sceneQA.evolution()),g);
-  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('humanFishingAlpha01')).evolution.equipped),['grip','dance']);
-  console.log('PASS growth: 8 PNG-derived bitmap icons, 5 gates, 2 equipped, upgrade spend, old levels, three aspect viewports without scroll');
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('humanFishingAlpha01')).evolution.equipped),g.equipped);
+  console.log('PASS growth: all eight skills selectable, legacy stats toggle, gates at levels 4/11/21, max 5 slots, saved equipment and three viewports without scroll');
   await page.click('#closePanel');await ready();
   assert.deepEqual(errors,[]);
   console.log('PASS browser: delayed stage holds simulation/input, automatic 503 recovery with hidden button, all thumbnails ready, aquarium/gear, 12 habitats, portrait layout');
