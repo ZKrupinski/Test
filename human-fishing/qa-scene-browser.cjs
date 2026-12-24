@@ -25,6 +25,17 @@ window.__sceneQA={state:()=>({time,view,zone}),introRig:()=>({
  frames:introRigFrames,attached:introRigAttached,offsets:introRigOffsets,
  ready:introEntrance.visualReady,rod:rodBitmapSprites[selectedGear('rod').id].ready,
  lure:polishedRedLureArt.idle.ready,hook:hangingBaitAtlas.ready
+}),baitArt:()=>({
+ source:hangingBaitAtlas.src,ready:hangingBaitAtlas.ready,
+ frames:Array.from({length:10},(_,tier)=>{
+  const a=baitMotionAtlas(tier),g=a.getContext('2d'),d=BAIT_CELL;
+  const first=g.getImageData(0,0,d,d).data,second=g.getImageData(0,6*d,d,d).data;
+  let anchorChanges=0,bodyChanges=0;
+  for(let i=0;i<first.length;i++)if(first[i]!==second[i]){
+   if(i<d*4*35)anchorChanges++;else bodyChanges++;
+  }
+  return{tier,anchorChanges,bodyChanges,w:a.width,h:a.height};
+ })
 }),own:()=>{save.owned.F001=2;save.owned.F021=1;save.owned.F201=1;},
 exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
  fish:aquariumFishActors.map(a=>({id:a.sp&&a.sp.id,x:a.x,y:a.y,speed:a.speed})),
@@ -70,6 +81,16 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   assert.equal(introRig.hook,true);
   assert.ok(introRig.offsets.some(v=>v<0),'Line and bait must join the left-to-right entrance');
   console.log('INTRO RIG',introRig);
+  const baitArt=await page.evaluate(()=>window.__sceneQA.baitArt());
+  assert.ok(baitArt.source.includes('hanging_baits10_v3.webp'),'Painted atlas must load, not fallback');
+  assert.equal(baitArt.ready,true);
+  assert.equal(baitArt.frames.length,10);
+  for(const f of baitArt.frames){
+   assert.equal(f.w,168);assert.equal(f.h,2016);
+   assert.equal(f.anchorChanges,0,'Hook top must not shift tier '+f.tier);
+   assert.ok(f.bodyChanges>100,'Distinct animation pose tier '+f.tier);
+  }
+  console.log('BITMAP BAIT ANIMATION',baitArt.frames);
   await page.click('#navFish');await ready();console.log('STAGE SELECT');
   await page.click('[data-zone="1"]');
   await page.waitForFunction(()=>window.HumanFishingBoot.busy);

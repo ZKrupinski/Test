@@ -2179,7 +2179,7 @@ function baitTraitPreview(gear,level){
  return t.label+' +'+(t.power*100).toFixed(1)+(t.type==='humanEncounter'||t.type==='pearlBonus'?'%':'%p');
 }
 function baitSpriteCss(tier){
- return "background-image:url('./assets/octopus/bait/hanging_baits10_v2.webp?v=20261107-hook-pierced-v2')";
+ return "background-image:url('./assets/octopus/bait/hanging_baits10_v3.webp?v=20261224-painted-baits')";
 }
 function baitSpritePosition(tier){
  return (clamp(tier,0,9)*100/9).toFixed(4)+'% 50%';
@@ -3377,9 +3377,60 @@ var hangingBaitAtlas=null;
 if(typeof Image!=='undefined'){
  hangingBaitAtlas=new Image();hangingBaitAtlas.decoding='async';
  hangingBaitAtlas.ready=false;
- hangingBaitAtlas.onload=function(){hangingBaitAtlas.ready=true};
- hangingBaitAtlas.onerror=function(){hangingBaitAtlas.ready=false};
- hangingBaitAtlas.src='./assets/octopus/bait/hanging_baits10_v2.webp?v=20261107-hook-pierced-v2';
+ hangingBaitAtlas.onload=function(){baitMotionCache=[];hangingBaitAtlas.ready=true};
+ hangingBaitAtlas.onerror=function(){
+  hangingBaitAtlas.ready=false;
+  if(!hangingBaitAtlas.fallback){hangingBaitAtlas.fallback=true;
+   hangingBaitAtlas.src='./assets/octopus/bait/hanging_baits10_v2.webp?v=20261107-hook-pierced-v2';}
+ };
+ hangingBaitAtlas.src='./assets/octopus/bait/hanging_baits10_v3.webp?v=20261224-painted-baits';
+}
+// Secondary idle motion is baked from the painted bitmap once per equipped
+// tier. No new vectors, per-frame mesh, physics changes or extra draw calls.
+var baitMotionCache=[];
+var baitMotionProfiles=[
+ {rate:9,flex:4.4,yaw:.045}, // worm: wriggle the lower curl
+ {rate:10,flex:3.8,yaw:.035}, // shrimp: tail flick
+ {rate:8,flex:4.8,yaw:.040}, // tentacle: gentle curl
+ {rate:5,flex:0,yaw:.060}, // cheese: slow turn
+ {rate:9,flex:0,yaw:.095}, // metal spoon: reflective side-to-side yaw
+ {rate:5,flex:0,yaw:.045}, // drumstick: hanging sway
+ {rate:6,flex:1.1,yaw:.050}, // plush: subtle bob
+ {rate:8,flex:5.5,yaw:.052}, // jellyfish: flowing tentacle tips
+ {rate:6,flex:0,yaw:.075}, // submarine: small turn
+ {rate:7,flex:1.6,yaw:.070} // void: slow breathing silhouette
+];
+var BAIT_MOTION_FRAMES=12,BAIT_CELL=168;
+function baitMotionFrame(tier,now){
+ var p=baitMotionProfiles[clamp(tier,0,9)];
+ return ((Math.floor(now*p.rate)%BAIT_MOTION_FRAMES)+BAIT_MOTION_FRAMES)%BAIT_MOTION_FRAMES;
+}
+function baitMotionStrip(tier,frame,y){
+ var p=baitMotionProfiles[tier],phase=frame/BAIT_MOTION_FRAMES*Math.PI*2;
+ // Eyelet stays perfectly fixed; width changes only below the neck.
+ // The organic flex increases BELOW the real y=100 catch center.
+ var body=castEasing((y-45)/40),tip=castEasing((y-100)/42);
+ return{scale:1-p.yaw*body*(.5-.5*Math.cos(phase)),
+  dx:p.flex*tip*Math.sin(phase-(y-100)*.065)};
+}
+function baitMotionAtlas(tier){
+ var source=hangingBaitAtlas;
+ if(!source||!source.ready||!source.naturalWidth||!source.naturalHeight)return null;
+ if(baitMotionCache[tier])return baitMotionCache[tier];
+ var sheet=document.createElement('canvas'),d=BAIT_CELL;
+ sheet.width=d;sheet.height=d*BAIT_MOTION_FRAMES;
+ var g=sheet.getContext('2d');if(!g)return null;
+ var sw=source.naturalWidth/10,sh=source.naturalHeight;
+ // 7px bands are blended by the 2D sampler at gameplay scale. The
+ // shank, hook eye and physical attachment point remain locked.
+ for(var f=0;f<BAIT_MOTION_FRAMES;f++){
+  for(var y=0;y<d;y+=7){
+   var h=Math.min(7,d-y),pose=baitMotionStrip(tier,f,y+h*.5);
+   var w=d*pose.scale,x=80*(1-pose.scale)+pose.dx;
+   g.drawImage(source,sw*tier,y*sh/d,sw,h*sh/d,x,f*d+y,w,h);
+  }
+ }
+ baitMotionCache[tier]=sheet;return sheet;
 }
 function drawDanglingBait(now){
  var pt=danglingBaitPosition(now),gear=selectedGear('bait');
@@ -3389,13 +3440,16 @@ function drawDanglingBait(now){
  if(hangingBaitAtlas&&hangingBaitAtlas.ready){
   var sw=hangingBaitAtlas.naturalWidth/10,
    sh=hangingBaitAtlas.naturalHeight,d=82;
-  // Atlas source eyelet center (80,16) in a 168x168 cell.
-  // Every cell rotates around exactly that upper metal eyelet. The
-  // PAINTED bait mass at y~101 matches danglingBaitPosition()'s hitpoint.
+  // Atlas eyelet (80,16), painted bait center (~83,100), 168px cell.
+  // The same fixed geometry is used by the real mouth collision test.
   ctx.translate(pt.jointX+hit.x,pt.jointY+hit.y);
   ctx.rotate(pt.angle);
-  ctx.drawImage(hangingBaitAtlas,sw*tier,0,sw,sh,
-   -(80/168)*d,-(16/168)*d,d,d);
+  var destX=-(80/168)*d,destY=-(16/168)*d;
+  var animated=baitMotionAtlas(tier);
+  if(animated){
+   var f=baitMotionFrame(tier,now);
+   ctx.drawImage(animated,0,f*BAIT_CELL,BAIT_CELL,BAIT_CELL,destX,destY,d,d);
+  }else ctx.drawImage(hangingBaitAtlas,sw*tier,0,sw,sh,destX,destY,d,d);
  }
  ctx.restore();return pt;
 }

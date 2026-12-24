@@ -34,12 +34,12 @@ assert.ok(source.includes('jointX=bob.x-Math.sin(bodyAngle)*jointDepth')&&
  'Hook joint must follow rotating body center beneath the head pivot');
 assert.ok(source.includes('var center={x:bob.x,y:bob.y};'),
  'OCTO FEVER still targets the red octopus body center, never the small hanging bait');
-const baitAtlas='human-fishing/assets/octopus/bait/hanging_baits10_v2.webp';
+const baitAtlas='human-fishing/assets/octopus/bait/hanging_baits10_v3.webp';
 const baitBytes=fs.readFileSync(baitAtlas);
 assert.equal(baitBytes.toString('ascii',0,4),'RIFF','Hook-bait sprite atlas missing/invalid');
 assert.equal(baitBytes.toString('ascii',8,12),'WEBP','Hook-bait atlas must have transparent WebP format');
-assert.ok(source.includes('hanging_baits10_v2.webp'),
- 'Game must load all ten original hooked bait art cells');
+assert.ok(source.includes('hanging_baits10_v3.webp'),
+ 'Game must load all ten renewed hooked bait art cells');
 assert.ok(bait<ambient&&ambient<human&&human<hookedFish,
  'Normal red bait must stay ABOVE line but BEHIND ambient and singly reeled fish');
 assert.ok(fever<ambient&&fever<human&&fever<hookedFish,

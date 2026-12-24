@@ -47,6 +47,8 @@ jobs:
         run: node human-fishing/qa-human-new-duo.cjs
       - name: Verify retired babies and stable display order without shifting save IDs
         run: node human-fishing/qa-human-roster.cjs
+      - name: Validate new ten painted bait animations
+        run: node human-fishing/qa-bait-art.cjs
       - name: Validate camera impact and catch zoom
         run: node human-fishing/qa-camera-impact.cjs
       - name: Validate standard gamepad mapping and controller vibration
