@@ -5,7 +5,7 @@
  */
 (function(root){
  'use strict';
- var VERSION='20261110-fxgl-v1';
+ var VERSION='20261224-fx-upload-v2';
  var VERT='#version 300 es\n'+
   'in vec2 a_position;out vec2 v_uv;void main(){v_uv=(a_position+1.0)*0.5;gl_Position=vec4(a_position,0.0,1.0);}';
  var BRIGHT='#version 300 es\nprecision highp float;\n'+
@@ -31,7 +31,11 @@
    (Number(nav.deviceMemory||8)<=4)||/Android|iPhone|iPad/i.test(nav.userAgent||'');
   // One-sixth-resolution bloom on touch/low-memory devices; quarter on desktop.
   var factor=lowPower?6:4,gw=Math.max(1,Math.ceil(width/factor)),gh=Math.max(1,Math.ceil(height/factor));
-  var source=document.createElement('canvas');source.width=width;source.height=height;
+  // Keep mobile light-mask detail unchanged. Desktop uses a half-size light-only
+  // source (75% fewer uploaded pixels); all world coordinates and art remain full size.
+  var mobile=coarse||/Android|iPhone|iPad/i.test(nav.userAgent||'');
+  var sourceScale=mobile?1:.5,sw=Math.max(1,Math.ceil(width*sourceScale)),sh=Math.max(1,Math.ceil(height*sourceScale));
+  var source=document.createElement('canvas');source.width=sw;source.height=sh;
   var painter=source.getContext('2d',{alpha:true});
   var output=document.createElement('canvas');output.width=gw;output.height=gh;
   var gl=null,ready=false,active=false,programs=null,sourceTex=null,buffer=null,targets=[];
@@ -39,6 +43,7 @@
    settings:{addStrength:add,bloomStrength:bloom,radius:radius},
    get available(){return ready},
    get outputSize(){return [gw,gh]},
+   get sourceSize(){return [sw,sh]},
    beginFrame:beginFrame,composite:composite};
   if(!painter)return api;
   try{gl=output.getContext('webgl2',{alpha:true,premultipliedAlpha:false,
@@ -82,7 +87,8 @@
    programs={bright:program(BRIGHT),blur:program(BLUR)};
    buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-   sourceTex=texture(width,height,false);
+   // Allocate once, then update established storage instead of reallocating each frame.
+   sourceTex=texture(sw,sh,true);
    targets=[target(),target()];
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gw,gh);
    gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
@@ -90,7 +96,7 @@
   }
   function beginFrame(camera){
    active=ready;if(!active)return false;
-   painter.setTransform(1,0,0,1,0,0);
+   painter.setTransform(sw/width,0,0,sh/height,0,0);
    painter.globalCompositeOperation='source-over';painter.globalAlpha=1;
    painter.clearRect(0,0,width,height);
    if(camera&&(camera.x||camera.y)){
@@ -119,7 +125,7 @@
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     gl.bindTexture(gl.TEXTURE_2D,sourceTex);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
     gl.disable(gl.BLEND);
     drawPass(programs.bright,sourceTex,targets[0].framebuffer,0,0,0,0);
     // Gaussian taps cover ~10 source pixels at radius=10, including

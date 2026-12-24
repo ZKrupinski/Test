@@ -408,10 +408,23 @@ header .brand{display:none!important}header{justify-content:flex-end}
 #feverTitleArt{width:242px;height:49px;image-rendering:pixelated;margin:0 auto}
 #feverHud.ready #feverLampRow{border-color:#fff1a0;background:#a24d22;animation:feverLampGlow .45s steps(2,end) infinite alternate}
 #feverHud.ready .fever-lamp{filter:drop-shadow(0 0 5px #fff8a0)}
+/* Release HUD: 70% of the former 258px frame, retaining original pixel lamps. */
+#feverHud{width:181px;left:17px;top:10px}
+#feverLampRow{box-sizing:border-box;gap:0;padding:2px;border:2px solid #8ca8b5;border-radius:13px;background:linear-gradient(160deg,#405e71 0%,#1c3c51 24%,#102637 58%,#172e43 100%);box-shadow:inset 0 1px 2px #e1f8ff66,inset 0 -2px 3px #061521,0 3px 0 #071c2c,0 4px 6px #00152177}
+.fever-lamp,.fever-lamp.lit{width:28px;height:28px}
+#feverTitleArt{width:169px;height:34px}
+#feverHud.early-filling #feverLampRow{border-color:#ffc76a;box-shadow:inset 0 1px 2px #ffe8a7,0 0 9px #ffae4766,0 3px 0 #081c2c}
+#feverHud.early-filling .fever-lamp[data-state="2"]{animation:feverEarlySpark .3s ease-out}
+@keyframes feverEarlySpark{0%{filter:brightness(2) drop-shadow(0 0 9px #ffef9a);transform:scale(1.15)}100%{filter:drop-shadow(0 0 4px #ffad44);transform:scale(1)}}
+#feverHud.ready #feverLampRow{border-color:#fff3b0;background:linear-gradient(160deg,#866027,#51341e 47%,#8b471e);box-shadow:inset 0 1px 2px #fff3b0,0 3px 0 #452419;animation:feverLampGlow .45s steps(2,end) infinite alternate}
+.stage:has(#panel.open) #feverHud,.stage:has(#aquaSaleReceipt.visible) #feverHud{display:none!important}
+#motionTuneToggle,#rodTuneToggle,#motionTunePanel,#rodTunePanel{display:none!important}
+@media (any-hover:hover) and (any-pointer:fine){#game.mouse-direct,#game.mouse-direct.dragging{cursor:none}.stage:has(#panel.open) #game{cursor:default}.tag,.coins,.guide,.sideinfo,.panel{backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){#feverHud.ready #feverLampRow,#feverHud.ready #feverTitleArt,#feverHud.early-filling .fever-lamp{animation:none!important}}
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
 <nav><button id="navFish" class="active">🎣 물고기낚시</button><button id="navHuman">🧑 인간낚시</button><button id="navTank">🐠 아쿠아리움</button><button id="navBook">📖 도감</button><button id="navGrow">✦ 성장</button><button id="navGear">🎒 장비</button><button id="navShop">🛒 상점</button></nav></header>
-<div class="stage" id="stage" inert><canvas id="game" width="1280" height="720" aria-label="물속에 미끼가 들어오면 화면 아래쪽 절반을 터치해 누른 위치 중심의 가상 조이스틱으로 미끼를 움직입니다."></canvas><div id="virtualJoystick" aria-hidden="true"><div id="virtualKnob"></div></div>
+<div class="stage" id="stage" inert><canvas id="game" width="1280" height="720" aria-label="PC: 마우스로 문어 미끼를 직접 움직이고 클릭으로 포획. 모바일: 화면 아래 절반을 터치해 조이스틱으로 움직이고 손을 떼서 포획."></canvas><div id="virtualJoystick" aria-hidden="true"><div id="virtualKnob"></div></div>
 <div class="hud top"><div class="tag" style="display:none" aria-hidden="true"><small id="stageNo">STAGE 01 / 12</small><span id="stageName">열대 수초 수조</span></div><div class="coins" id="coins" style="margin-left:auto">◈ 0　🐟 0/240</div></div>
 <div id="autoFishStatus" role="status" aria-live="polite" aria-hidden="true">🎣 AUTO FISHING</div>
 <div id="currentHud" role="status" aria-hidden="true"><span id="currentText">조류</span><span id="currentArrow">→</span></div>
@@ -421,8 +434,8 @@ header .brand{display:none!important}header{justify-content:flex-end}
 <div class="aqua-controls" id="aquaControls" aria-label="아쿠아리움">
 <button type="button" id="aquaPlay">🎣 낚시 플레이</button><button type="button" id="aquaManage" aria-controls="sideinfo" aria-expanded="false">⚙ 전시 관리</button></div>
 
-<button type="button" id="motionTuneToggle" aria-controls="motionTunePanel" aria-expanded="false">🐟 모션 조정</button>
-<div id="motionTunePanel" aria-label="어종별 모션 조정">
+<button hidden inert type="button" id="motionTuneToggle" aria-controls="motionTunePanel" aria-expanded="false">🐟 모션 조정</button>
+<div hidden inert id="motionTunePanel" aria-label="어종별 모션 조정">
  <div class="mt-head"><strong>물고기 모션 튜너</strong><button id="motionClose" type="button">닫기</button></div>
  <select id="motionSpecies" aria-label="조정할 어종"></select>
  <canvas id="motionPreview" width="310" height="130" aria-label="물고기 움직임 미리보기"></canvas>
@@ -436,8 +449,8 @@ header .brand{display:none!important}header{justify-content:flex-end}
  <p class="mt-note">변경 즉시 게임의 해당 어종에 적용·자동 저장됩니다. 원본 PNG와 낚시 판정은 그대로 유지됩니다.</p>
 </div>
 
-<button id="rodTuneToggle" type="button" aria-expanded="false" aria-controls="rodTunePanel">🎣 낚싯대 조정</button>
-<div id="rodTunePanel" aria-label="낚싯대 모션 조정">
+<button hidden inert id="rodTuneToggle" type="button" aria-expanded="false" aria-controls="rodTunePanel">🎣 낚싯대 조정</button>
+<div hidden inert id="rodTunePanel" aria-label="낚싯대 모션 조정">
  <div class="rt-head"><strong>낚싯대 탄성 튜너</strong><button id="rodTuneClose" type="button">닫기</button></div>
  <select id="rodTuneSpecies" aria-label="조정할 낚싯대"></select>
  <canvas id="rodTunePreview" width="300" height="145" aria-label="낚싯대 휘어짐 미리보기"></canvas>
@@ -476,7 +489,7 @@ header .brand{display:none!important}header{justify-content:flex-end}
 <script src="./title-screen.js?v=20261112-now-loading1"></script>
 <script src="./menu-loading.js?v=20261203-stage-discovery1"></script>
 <script src="./water-fx.js?v=20261111-waterfx-current-waterline-opacity-v8"></script>
-<script src="./fx-shader.js?v=20261110-fxgl-v1"></script>
+<script src="./fx-shader.js?v=20261224-fx-upload-v2"></script>
 <script src="./assets/fish/ready.js?v=20261106-fish304"></script>
 <script src="./assets/special-creatures/ready.js?v=20261108-direct17"></script>
 <script src="./fish-bitmap-catalog.js?v=20261109-scene-gate1"></script>
@@ -784,6 +797,7 @@ canvas.addEventListener('pointerdown',onBaitPointerDown);
 canvas.addEventListener('pointermove',onBaitPointerMove);
 canvas.addEventListener('pointerup',onBaitPointerUp);
 canvas.addEventListener('pointercancel',onBaitPointerCancel);
+canvas.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'&&joystick.id==='mouse-direct')hideVirtualJoystick()});
 canvas.addEventListener('lostpointercapture',function(e){if(joystick.active&&joystick.id===e.pointerId)hideVirtualJoystick()});
 window.addEventListener('blur',function(){if(joystick.active)hideVirtualJoystick()});
 $('action').onclick=function(){if(view!=='fish'&&view!=='human')return;if(hook)return;release()};
@@ -793,7 +807,7 @@ function renderBook(filter,query){filter=filter===undefined?-1:Number(filter);qu
 function renderGrow(){var titles=['촉수 파워','찌 감각','진주 보너스'],desc=['포획 속도를 올립니다.','포획 가능한 거리 +20px / 레벨','낚시 보상 +4 / 레벨'];var s='<div class="stats">'+titles.map(function(t,i){var lv=save.up[i],cost=80+(lv*70);return '<div class="stat"><h3>'+t+'　Lv.'+lv+'/5</h3><p>'+desc[i]+'</p><button data-up="'+i+'" '+(lv>=5?'disabled':'')+'>'+(lv>=5?'MAX':'◈ '+cost+' 강화하기')+'</button></div>'}).join('')+'</div>';openPanel('문어 성장','모은 진주로 낚시 능력을 업그레이드',s);document.querySelectorAll('[data-up]').forEach(function(b){b.onclick=function(){var i=Number(this.getAttribute('data-up')),cost=80+save.up[i]*70;if(save.up[i]>=5)return;if(save.coins<cost){playFoley('error');announce('◈','진주가 부족해요','물고기를 낚아서 진주를 모아주세요.');return}save.coins-=cost;save.up[i]++;persist();updateStats();beep('catch');renderGrow()}})}
 function renderTankSide(){var choices=Object.keys(save.owned).filter(function(id){return save.owned[id]>save.placed.filter(function(p){return p===id}).length});var html='<h3>🐠 나의 아쿠아리움</h3><p>전시 중 '+save.placed.length+' / 30마리<br>잡은 물고기를 배치하세요.</p>';html+='<div class="slot"><span>장식 테마</span><button id="decorChange">변경</button></div>';if(!choices.length&&!save.placed.length)html+='<p>낚시를 해서 물고기를 먼저 잡아보세요.</p>';choices.slice(0,20).forEach(function(id){var s=species.find(function(z){return z.id===id});if(s)html+='<div class="slot"><span>🐠 '+escapeHtml(s.name)+'</span><button data-place="'+id+'">＋</button></div>'});if(choices.length>20)html+='<p>+'+(choices.length-20)+'종 보유. 먼저 일부 물고기를 배치하세요.</p>';if(save.placed.length)html+='<h3 style="margin-top:14px">전시 중</h3>'+save.placed.map(function(id,i){var s=species.find(function(z){return z.id===id});return '<div class="slot"><span>'+(s?escapeHtml(s.name):'물고기')+'</span><button data-remove="'+i+'">−</button></div>'}).join('');$('sideinfo').innerHTML=html;var d=$('decorChange');if(d)d.onclick=function(){decor=(decor+1)%3;save.decor=decor;persist();renderTankSide()};document.querySelectorAll('[data-place]').forEach(function(b){b.onclick=function(){if(save.placed.length>=30){announce('🐠','수조가 가득 찼어요','현재 알파는 최대 30마리 전시');return}save.placed.push(this.getAttribute('data-place'));persist();renderTankSide();beep('catch')}});document.querySelectorAll('[data-remove]').forEach(function(b){b.onclick=function(){save.placed.splice(Number(this.getAttribute('data-remove')),1);persist();renderTankSide()}})}
 function chooseZone(){var html='<div class="cards">'+habitats.map(function(h,i){var found=species.filter(function(s){return s.habitat===i&&save.owned[s.id]}).length;return '<div class="card"><div class="face">'+['🌿','🐟','🌊','🌱','🏞️','🐠','🪸','🐚','⚓','🦈','✨','❄️'][i]+'</div><div class="name">'+escapeHtml(h)+'</div><div class="meta">'+(i+1)+'번째 서식지</div><div class="num">'+found+'/'+species.filter(function(s){return s.habitat===i}).length+' 발견</div><button data-zone="'+i+'">탐험하기</button></div>'}).join('')+'</div>';openPanel('스테이지 선택','12개 서식지 전체 열람 가능 · 알파 탐험 모드',html);document.querySelectorAll('[data-zone]').forEach(function(b){b.onclick=function(){var selectedZone=Number(this.getAttribute('data-zone'));
-  sceneGuard(function(){zone=selectedZone;save.zone=zone;persist();buildFish();setMode('fish')},'stage');}})}
+  sceneGuard(function(){if(zone!==selectedZone)resetFeverForStage();zone=selectedZone;save.zone=zone;persist();buildFish();setMode('fish')},'stage');}})}
 $('navFish').onclick=function(){setMode('fish');chooseZone()};$('navHuman').onclick=function(){setMode('human')};$('navTank').onclick=function(){setMode('tank')};$('navBook').onclick=function(){setMode('book')};$('navGrow').onclick=function(){setMode('grow')};$('closePanel').onclick=function(){setMode('fish')};$('stageName').parentElement.style.cursor='pointer';$('stageName').parentElement.onclick=function(){if(view==='fish')chooseZone()};
 function circle(x,y,r,col){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()}
 function rounded(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill()}
@@ -872,7 +886,10 @@ var octo=octopusSprite(),sprites={};
 // Sprite silhouettes vary by species and habitat, rendered once into bitmap canvases.
 // Alpha 1.9 — every one of the 240 fish receives a visual size class AND
 // a biologically grounded silhouette. Rarity is independent of body size.
+var fishVisualCache=new WeakMap();
 function fishVisualProfile(sp){
+ var cached=fishVisualCache.get(sp);
+ if(cached&&cached.id===sp.id&&cached.name===sp.name&&cached.size===sp.artSizeClass)return cached.profile;
  var n=sp.name,seed=Number(sp.id.slice(1));
  var shape=
   /귀상어/.test(n)?'hammer':
@@ -923,9 +940,10 @@ function fishVisualProfile(sp){
    shape==='horse'?[.85,1.13]:
    shape==='pipe'?[1.08,1.48]:[.99,1.49]):
   [.91,1.41];
- return{category:category,shape:shape,minScale:range[0],maxScale:range[1],
-  baseScale:(range[0]+range[1])*.5,
-  variant:seed%7,pattern:seed%5};
+ var profile={category:category,shape:shape,minScale:range[0],maxScale:range[1],
+  baseScale:(range[0]+range[1])*.5,variant:seed%7,pattern:seed%5};
+ fishVisualCache.set(sp,{id:sp.id,name:sp.name,size:sp.artSizeClass,profile:profile});
+ return profile;
 }
 // One high-resolution bitmap is cached per species.  Shapes, fins, tails,
 // markings and head proportions are fixed per species (never random per frame).
@@ -2176,9 +2194,9 @@ Object.keys(gearCatalog).forEach(function(cat){
  if(!save.gearOwned[cat].includes(save.gearEquipped[cat]))save.gearEquipped[cat]=gearCatalog[cat][0][0];
 });
 function selectedGear(cat){
- var key=save.gearEquipped[cat],items=gearCatalog[cat];
- return items.map(function(v,i){return{id:v[0],name:v[1],desc:v[2],price:v[3],color:v[4],tier:i}}).find(function(v){return v.id===key})||
- {id:items[0][0],name:items[0][1],desc:items[0][2],price:0,color:items[0][4],tier:0};
+ var key=save.gearEquipped[cat],items=gearCatalog[cat],i=items.findIndex(function(v){return v[0]===key});
+ var missing=i<0;if(missing)i=0;
+ var v=items[i];return{id:v[0],name:v[1],desc:v[2],price:missing?0:v[3],color:v[4],tier:i};
 }
 function gearLevel(cat,key){return Math.max(0,Math.min(10,Number(save.gearLevels[cat][key])||0))}
 function gearPower(cat){var g=selectedGear(cat);return Math.min(24,(Number(save.shop[cat])||0)+g.tier*2+gearLevel(cat,g.id))}
@@ -2538,7 +2556,25 @@ function updateCastSink(dt){
 // Each rod has its own actual velocity, braking, reversal and drift response.
 var joystick={active:false,id:null,x:0,y:0,dx:0,dy:0,engaged:false,traveled:0};
 var rodMotion={vx:0,vy:0};
+var mouseDirect={target:null,pressed:false};
+function mouseDirectAllowed(){
+ return view==='fish'&&!introEntrance.active&&!hook&&!feverFx&&!catchFx&&!escapeFx&&
+ !octoGroggy&&!cast.active&&!lureRecovery.active&&
+ !$('panel').classList.contains('open')&&!(window.HumanFishingBoot&&window.HumanFishingBoot.busy);
+}
+function aimMouseDirect(e){
+ if(!mouseDirectAllowed())return false;
+ if(joystick.active&&joystick.id!=='mouse-direct'){
+  if(joystick.id==='auto'||joystick.id==='gamepad')hideVirtualJoystick();else return false;
+ }
+ if(!joystick.active){stopCatchShowcase();if(cast.sinkActive)cast.sinkActive=false;}
+ var p=resizePointer(e),bounds=baitHorizontalBounds();
+ mouseDirect.target={x:clamp(p.x,bounds.min,bounds.max),y:clamp(p.y,WATER_SURFACE_Y+16,615)};
+ joystick.active=true;joystick.id='mouse-direct';joystick.engaged=true;
+ return true;
+}
 function hideVirtualJoystick(){
+ mouseDirect.target=null;mouseDirect.pressed=false;
  joystick.active=false;joystick.id=null;joystick.dx=0;joystick.dy=0;joystick.engaged=false;
  rodMotion.vx=0;rodMotion.vy=0;
  $('virtualJoystick').classList.remove('visible');
@@ -2560,6 +2596,12 @@ function moveVirtualJoystick(p){
 }
 function onBaitPointerDown(e){
  if(view==='tank'){aquariumTapFish(e);return;}
+ if(e.pointerType==='mouse'){
+  if(e.button!==0)return;
+  if(aimMouseDirect(e)){mouseDirect.pressed=true;e.preventDefault();}
+  return;
+ }
+ if(joystick.id==='mouse-direct')hideVirtualJoystick();
  // Touch control starts only AFTER the full cast, splash and slow settle.
  // As before, the lower half sets the virtual joystick center.
  if(joystick.id==='gamepad')hideVirtualJoystick(); // Any actual pointer gesture wins.
@@ -2585,11 +2627,21 @@ function onBaitPointerDown(e){
  e.preventDefault();
 }
 function onBaitPointerMove(e){
+ if(e.pointerType==='mouse'){
+  if(aimMouseDirect(e))e.preventDefault();
+  return;
+ }
  if(!joystick.active||joystick.id!==e.pointerId)return;
  moveVirtualJoystick(resizePointer(e));
  e.preventDefault();
 }
 function onBaitPointerUp(e){
+ if(e.pointerType==='mouse'){
+  if(e.button!==0||!mouseDirect.pressed||joystick.id!=='mouse-direct')return;
+  var allowed=mouseDirectAllowed();hideVirtualJoystick();e.preventDefault();
+  if(allowed){playerOctoCue('excited',.72/PLAYER_ANIM_RATE);release();}
+  return;
+ }
  if(!joystick.active||joystick.id!==e.pointerId)return;
  // Ordinary fishing still needs a deliberate joystick drag. READY Fever
  // must work even when the player simply taps and releases without moving.
@@ -2602,6 +2654,7 @@ function onBaitPointerUp(e){
  }
 }
 function onBaitPointerCancel(e){
+ if(e.pointerType==='mouse'&&joystick.id==='mouse-direct'){hideVirtualJoystick();return;}
  if(!joystick.active||joystick.id!==e.pointerId)return;
  hideVirtualJoystick();
 }
@@ -2632,6 +2685,16 @@ function rodHandling(gear,level){
 function updateJoystick(dt){
  if(!joystick.active||view!=='fish'||hook)return;
  var rod=rodHandling(),nx=joystick.dx,ny=joystick.dy;
+ if(joystick.id==='mouse-direct'){
+  if(!mouseDirectAllowed()||!mouseDirect.target){hideVirtualJoystick();return;}
+  // Aim the actual carrier at the pointer, without teleportation: each rod
+  // retains its acceleration, braking, maximum speed and equipment upgrades.
+  var dx=mouseDirect.target.x-bob.x,dy=mouseDirect.target.y-bob.y;
+  var dist=Math.hypot(dx,dy),targetSpeed=Math.min(rod.speed,Math.sqrt(2*rod.braking*Math.max(0,dist-2)),dist*7);
+  var strength=dist>2?rod.deadZone+(1-rod.deadZone)*targetSpeed/rod.speed:0;
+  nx=dist?dx/dist*strength:0;ny=dist?dy/dist*strength:0;
+  joystick.dx=nx;joystick.dy=ny;
+ }
  var mag=Math.hypot(nx,ny),p=mag>rod.deadZone?
   Math.min(1,(mag-rod.deadZone)/(1-rod.deadZone)):0;
  var desiredX=0,desiredY=0;
@@ -3086,16 +3149,15 @@ var rodMotionPresets={
 var rodMotionKeys=['back','elastic','hang','reel','damping'];
 function rodMotionSettings(gear){
  var id=(gear||selectedGear('rod')).id,base=rodMotionPresets[id]||rodMotionPresets.cork;
- var over=save.rodMotionOverrides[id]||{},out={};
+ var out={};
  // Higher rod levels improve precision without making the blank unnaturally rigid.
- // Existing per-rod user tuner overrides still multiply the tuned default.
+ // The release uses these individually balanced, level-aware presets only.
  var lv=gearLevel('rod',id);
  rodMotionKeys.forEach(function(key){
-  var mult=over[key]===undefined?1:Number(over[key]);
   var levelFactor=key==='elastic'?1+lv*.011:
    key==='damping'?1+lv*.012:
    key==='back'||key==='reel'||key==='hang'?1-lv*.006:1;
-  out[key]=base[key]*levelFactor*clamp(Number.isFinite(mult)?mult:1,.15,2.5);
+  out[key]=base[key]*levelFactor;
  });
  return out;
 }
@@ -3630,7 +3692,7 @@ document.addEventListener('pointerdown',autoFishingStop,true);
 document.addEventListener('pointerup',autoFishingStop,true);
 document.addEventListener('pointercancel',autoFishingStop,true);
 document.addEventListener('pointermove',function(e){
- if(e.buttons)autoFishingStop(); // Do not count mouse hover as input.
+ if(e.buttons||(e.pointerType==='mouse'&&e.target===canvas))autoFishingStop();
 },true);
 document.addEventListener('keydown',autoFishingStop,true);
 document.addEventListener('wheel',autoFishingStop,{capture:true,passive:true});
@@ -3692,6 +3754,7 @@ function autoFishingStep(dt){
   return;
  }
  if(!autoFishing.active){
+  if(joystick.id==='mouse-direct'&&time-autoFishing.lastInput>=autoFishing.triggerSeconds)hideVirtualJoystick();
   if(time-autoFishing.lastInput<autoFishing.triggerSeconds||
     (joystick.active&&joystick.id!=='auto'))return;
   autoFishing.active=true;autoFishing.target=null;
@@ -4328,7 +4391,7 @@ setMode=function(m){
 };
 $('action').onclick=function(){
  // Button supports the same release only when the player has actively dragged the lure.
- if(view==='fish'&&!cast.active)announce('🎣','가상 조이스틱으로 이동!','화면 아무 곳에서나 터치 후 스틱을 밀고 손을 놓으세요.');
+ if(view==='fish'&&!cast.active)announce('🎣','미끼를 움직여 포획!','PC: 마우스 이동 후 클릭 · 모바일: 조이스틱 후 손을 떼세요.');
 };
 
 
@@ -4391,12 +4454,33 @@ function prepareFeverLampArt(){
  Array.from('OCTOFEVER!').forEach(function(ch){var p=glyphs[ch];p.forEach(function(line,y){Array.from(line).forEach(function(v,j){if(v==='1'){g.fillStyle='#53213e';g.fillRect(x+j-1,y+1,3,3)}})});p.forEach(function(line,y){Array.from(line).forEach(function(v,j){if(v==='1'){g.fillStyle=y<2?'#fffbd0':y<4?'#ffd34a':'#ff8528';g.fillRect(x+j,y+2,1,1)}})});x+=p[0].length+1});
  $('feverTitleArt').src=c.toDataURL('image/png');
 }
+var feverEarlyReveal=null;
+function startEarlyFeverReveal(count){
+ var effect={count:count,shown:count};
+ feverEarlyReveal=effect;
+ function next(){
+  if(feverEarlyReveal!==effect||!save.fever.ready)return;
+  if(effect.shown<6){effect.shown++;updateFeverHud();setTimeout(next,125);}
+  else{feverEarlyReveal=null;updateFeverHud();}
+ }
+ setTimeout(next,100);
+}
+function resetFeverForStage(){
+ feverEarlyReveal=null;save.fever.count=0;save.fever.ready=false;
+ perfectFeverRun.clean=true;perfectFeverRun.successfulCasts=0;
+ persist();updateFeverHud();
+}
 function updateFeverHud(){
  var h=$('feverHud'),q=save.fever,g=selectedGear('octopus'),lv=gearLevel('octopus',g.id),v=octoStats(g.tier,lv);
  var ready=q.ready;
+ if(!ready)feverEarlyReveal=null;
+ var reveal=ready&&feverEarlyReveal;
  prepareFeverLampArt();
- var row=$('feverLampRow');Array.from(row.children).forEach(function(im,i){var state=ready?2:i<q.count?1:0;im.classList.toggle('lit',state>0);if(im.dataset.state!==String(state)){im.dataset.state=String(state);im.src=row._lampArt[state];}});
- h.classList.toggle('ready',ready);
+ var row=$('feverLampRow');Array.from(row.children).forEach(function(im,i){
+  var state=reveal?(i<reveal.count?1:i<reveal.shown?2:0):ready?2:i<q.count?1:0;
+  im.classList.toggle('lit',state>0);if(im.dataset.state!==String(state)){im.dataset.state=String(state);im.src=row._lampArt[state];}});
+ h.classList.toggle('early-filling',!!reveal);
+ h.classList.toggle('ready',ready&&!reveal);
  h.style.display=view==='fish'?'':'none';
  $('feverNum').textContent=ready?'READY':q.count+' / 6';
  $('feverFill').style.width=ready?'100%':Math.min(100,q.count/6*100)+'%';
@@ -4417,6 +4501,7 @@ function recordFeverCapture(qty){
  // Octopus upgrades still grant an early activation roll at 3-5 captures.
  if(save.fever.count>=6||(save.fever.count>=3&&Math.random()<q.chance)){
   save.fever.ready=true;
+  if(save.fever.count<6)startEarlyFeverReveal(save.fever.count);
   playFoley('feverReady');
   $('hintTitle').textContent='🐙 OCTO FEVER 준비 완료!';
   $('hint').textContent='미끼를 놓으면 문어가 변신해 반경 안 물고기를 한 번에 낚아요.';
@@ -6924,7 +7009,7 @@ var aquariumPreviousSetMode=setMode;
 setMode=function(mode){
  var continuing=mode==='fish'&&aquariumFishingActive;
  if(!continuing&&aquariumFishingActive){
-  aquariumFishingActive=false;eco.zone=-1;eco.humanZone=-1;
+  resetFeverForStage();aquariumFishingActive=false;eco.zone=-1;eco.humanZone=-1;
   aquariumResetExhibit(); // Leaving Play via a menu must discard stale swimmers.
  }
  if(mode==='tank'&&view!=='tank'&&!aquariumPreserveReturn)aquariumResetExhibit();
@@ -7012,7 +7097,7 @@ function aquariumBeginPlay(){
   return f;
  });
  aquariumEnsureHumans(); // Reuse positions and motion state from exhibition.
- aquariumFishingActive=true;aquariumPanelOpen=false;
+ resetFeverForStage();aquariumFishingActive=true;aquariumPanelOpen=false;
  aquariumSpawnTimer=0;aquariumHumanSpawnTimer=0;
  fish=displayed;hum=[];hook=null;eco.fishTimer=0;eco.humanTimer=0;
  hum=aquariumHumanActors.filter(function(h){return h&&!h.feverCaptured});
@@ -7059,7 +7144,7 @@ function aquariumReturnToExhibit(){
  aquariumFishSignature=aquariumKnownSpecies().map(function(sp){return sp.id}).join('|');
  aquariumLastTime=time;aquariumPreserveReturn=true;
  hideVirtualJoystick();cast.active=false;feverFx=null;hook=null;
- aquariumFishingActive=false;aquariumHumanSpawnTimer=0;
+ resetFeverForStage();aquariumFishingActive=false;aquariumHumanSpawnTimer=0;
  aquariumHumanActors=hum.filter(function(h){return h&&h.aquariumResident&&!h.feverCaptured});
  aquariumHumanActors.forEach(aquariumRestoreHumanExhibitMotion);
  aquariumHumanLastTime=0;
@@ -7078,7 +7163,7 @@ $('aquaManage').onclick=function(){
  $('sideinfo').classList.toggle('show',aquariumPanelOpen);aquariumRefreshControls();
 };
 $('navFish').onclick=function(){
- sceneGuard(function(){aquariumFishingActive=false;eco.zone=-1;eco.humanZone=-1;setMode('fish');chooseZone();});
+ sceneGuard(function(){if(aquariumFishingActive)resetFeverForStage();aquariumFishingActive=false;eco.zone=-1;eco.humanZone=-1;setMode('fish');chooseZone();});
 };
 
 // Use an existing wild-fish bitmap. Prefer a reachable common discovery and
@@ -7114,10 +7199,12 @@ setMode=function(mode){return sceneGuard(function(){
    aquariumKnownSpecies():species.filter(function(sp){return sp.habitat===zone;});
   needed.filter(function(sp){return !sp.archivedVisualDuplicate;}).forEach(function(sp){art.bitmap(sp.id);});
  }
- return loadedSceneSetMode(mode);
+ hideVirtualJoystick();var result=loadedSceneSetMode(mode);
+ canvas.classList.toggle('mouse-direct',view==='fish');
+ return result;
 });};
 var loadedSceneOpenPanel=openPanel;
-openPanel=function(title,desc,inner){return sceneGuard(function(){return loadedSceneOpenPanel(title,desc,inner);});};
+openPanel=function(title,desc,inner){return sceneGuard(function(){hideVirtualJoystick();return loadedSceneOpenPanel(title,desc,inner);});};
 
 // Use one approved bitmap baby for EVERY human ID; retain the procedural
 // character only as a safe fallback until the alpha PNG install is verified.
