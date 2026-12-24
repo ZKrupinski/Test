@@ -82,6 +82,8 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   assert.equal(introRig.rod,true);
   assert.equal(introRig.lure,true);
   assert.equal(introRig.hook,true);
+  assert.equal(await page.locator('#characterLevelHud').textContent(),'LV. 1');
+  assert.equal(await page.locator('#characterLevelHud').isVisible(),true);
   assert.ok(introRig.offsets.some(v=>v<0),'Line and bait must join the left-to-right entrance');
   console.log('INTRO RIG',introRig);
   const baitArt=await page.evaluate(()=>window.__sceneQA.baitArt());
@@ -183,6 +185,9 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
    assert.ok(layout.scroll<=1&&layout.bodyScroll<=1&&layout.allInside,'Growth must not scroll/clip: '+JSON.stringify(layout));
    assert.deepEqual(layout.atlas,[1024,512]);assert.equal(layout.hero,314);
    assert.equal(await page.locator('#feverHud').isVisible(),false);
+   const current=await page.evaluate(()=>window.__sceneQA.evolution().level);
+   assert.equal(await page.locator('.evo-character-level').textContent(),'LV. '+current);
+   assert.equal(await page.locator('#characterLevelHud').isVisible(),false);
   };
   await page.evaluate(()=>window.__sceneQA.evolutionSeed(false));await growthLayout();
   assert.equal(await page.locator('.evo-node.locked').count(),5);
@@ -224,6 +229,13 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('humanFishingAlpha01')).evolution.equipped),g.equipped);
   console.log('PASS growth: all eight skills selectable, legacy stats toggle, gates at levels 4/11/21, max 5 slots, saved equipment and three viewports without scroll');
   await page.click('#closePanel');await ready();
+  assert.equal(await page.locator('#characterLevelHud').textContent(),'LV. '+g.level);
+  assert.equal(await page.locator('#characterLevelHud').isVisible(),true);
+  await page.click('#navGear');await ready();
+  assert.equal(await page.locator('#characterLevelHud').isVisible(),false);
+  await page.click('#closePanel');await ready();
+  assert.equal(await page.locator('#characterLevelHud').textContent(),'LV. '+g.level);
+  console.log('PASS current character level HUD matches growth and updates on returning to fishing; hidden in menus');
   assert.deepEqual(errors,[]);
   console.log('PASS browser: delayed stage holds simulation/input, automatic 503 recovery with hidden button, all thumbnails ready, aquarium/gear, 12 habitats, portrait layout');
  }finally{await browser.close();server.close();}

@@ -30,6 +30,7 @@ nav button.active{color:#173540;border-color:#e8d4a2;background:linear-gradient(
 .top{top:16px;left:17px;right:17px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
 .tag,.coins{background:#062d3dcf;border:1px solid #86c8c86a;border-radius:12px;padding:9px 14px;backdrop-filter:blur(10px);color:#fff7df;font-weight:800;box-shadow:0 6px 18px #002b3b4f}
 .tag small{display:block;color:#a4d7d7;font-size:10px;letter-spacing:.08em;font-weight:700}.coins{color:var(--gold);white-space:nowrap}
+.hud-meta{display:flex;align-items:center;gap:8px;margin-left:auto;pointer-events:none}.hud-meta>*{pointer-events:auto}.character-level-hud{min-width:96px;padding:5px 13px;border:1px solid #d8ac65;border-radius:10px;background:linear-gradient(155deg,#214957,#082633);color:#ffdf9c;box-shadow:inset 0 1px 2px #fff0ae38,0 3px 6px #00151f88;font:950 24px/1.2 system-ui,sans-serif;white-space:nowrap;letter-spacing:.4px;text-shadow:0 2px 2px #08212c;pointer-events:none}.character-level-hud[hidden],#stage:has(.panel.open) #characterLevelHud{display:none}
 .bottom{bottom:17px;left:17px;right:17px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .guide{max-width:60%;border-radius:14px;background:#063040b8;padding:10px 14px;border:1px solid #78c4c55a;backdrop-filter:blur(7px)}.guide b{display:block;font-size:15px;color:#ffdda0}.guide small{display:block;font-size:12px;color:#cae9e8}
 .action{width:120px;height:70px;border:2px solid #ffecd0;border-radius:22px;background:linear-gradient(160deg,#ffedb4,#ffbb6f 65%,#dc8158);box-shadow:0 6px 0 #9f5a3d,0 10px 25px #0006;color:#402d2c;font-weight:1000;font-size:17px;line-height:1.2}
@@ -447,9 +448,9 @@ header .brand{display:none!important}header{justify-content:flex-end}
 .evo-lamps{display:flex;gap:4px;align-items:center;justify-content:center}
 .evo-lamps i{width:19px;height:12px;border:1px solid #4e8c99;background:#052635;box-shadow:inset 0 2px 4px #00121b;border-radius:5px}
 .evo-lamps i.lit{background:linear-gradient(#fff8bf,#f3ba48);border-color:#ffed9b;box-shadow:0 0 7px #ffcd5277}
-.evo-hero{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;isolation:isolate;padding-bottom:101px}
+.evo-hero{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;isolation:isolate;padding:37px 0 101px}
 .evo-halo{position:absolute;z-index:-1;width:95%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#9ae0e025,#83d5c911 40%,#a2ecdc19 58%,transparent 70%);border:2px solid #a5e4da35;box-shadow:0 0 38px #8ff0e329,inset 0 0 35px #83dedb36}
-.evo-hero img{display:block;width:94%;height:auto;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 8px #041f2caa);animation:evoBob 2.8s ease-in-out infinite}
+.evo-character-level{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;padding:4px 19px;border:2px solid #e7b963;border-radius:16px;background:linear-gradient(155deg,#345d65,#0b3043);color:#fff0b4;font-size:34px;line-height:1;white-space:nowrap;text-shadow:0 3px 2px #102a32;box-shadow:inset 0 1px 3px #ffe8a540,0 4px 7px #001a25a0}.evo-hero img{display:block;width:94%;height:auto;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 8px #041f2caa);animation:evoBob 2.8s ease-in-out infinite}
 .evo-slots{position:absolute;bottom:3px;left:0;right:0;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:4px 7px;height:99px}
 .evo-slots>b{flex-basis:100%;text-align:center;font-size:25px;line-height:27px;white-space:nowrap;color:#ffdf99}
 .evo-slot{display:grid;place-items:center;width:62px;height:62px;border:2px solid #d6b66a;background:#142b42cc;border-radius:50%;padding:2px}
@@ -478,7 +479,7 @@ header .brand{display:none!important}header{justify-content:flex-end}
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
 <nav><button id="navFish" class="active">🎣 물고기낚시</button><button id="navHuman">🧑 인간낚시</button><button id="navTank">🐠 아쿠아리움</button><button id="navBook">📖 도감</button><button id="navGrow">✦ 성장</button><button id="navGear">🎒 장비</button><button id="navShop">🛒 상점</button></nav></header>
 <div class="stage" id="stage" inert><canvas id="game" width="1280" height="720" aria-label="PC: 마우스로 문어 미끼를 직접 움직이고 클릭으로 포획. 모바일: 화면 아래 절반을 터치해 조이스틱으로 움직이고 손을 떼서 포획."></canvas><div id="virtualJoystick" aria-hidden="true"><div id="virtualKnob"></div></div>
-<div class="hud top"><div class="tag" style="display:none" aria-hidden="true"><small id="stageNo">STAGE 01 / 12</small><span id="stageName">열대 수초 수조</span></div><div class="coins" id="coins" style="margin-left:auto">◈ 0　🐟 0/240</div></div>
+<div class="hud top"><div class="tag" style="display:none" aria-hidden="true"><small id="stageNo">STAGE 01 / 12</small><span id="stageName">열대 수초 수조</span></div><div class="hud-meta"><div id="characterLevelHud" class="character-level-hud" aria-label="현재 문어 레벨" hidden>LV. 1</div><div class="coins" id="coins">◈ 0　🐟 0/240</div></div></div>
 <div id="autoFishStatus" role="status" aria-live="polite" aria-hidden="true">🎣 AUTO FISHING</div>
 <div id="currentHud" role="status" aria-hidden="true"><span id="currentText">조류</span><span id="currentArrow">→</span></div>
 <div id="catchShowcase" aria-label="포획한 물고기" aria-live="polite"></div>
@@ -939,9 +940,9 @@ function evolutionMarkup(){
   if(pos>=capacity)return '<span class="evo-slot slot-locked" aria-label="레벨 '+gate+' 해금"><span>🔒</span><b>Lv.'+gate+'</b></span>';
   return i>=0?'<button class="evo-slot" data-evo-node="'+i+'" aria-label="'+evolutionSkills[i].name+'">'+evolutionIcon(i)+'</button>':'<span class="evo-slot empty">+</span>';
  }).join('');
- return '<div id="octoEvolution"><div class="evo-topline"><span>OCTO EVOLUTION <b>Lv. '+level+'</b></span><strong>◈ '+save.coins.toLocaleString()+'</strong></div><div class="evo-board">'+
+ return '<div id="octoEvolution"><div class="evo-topline"><span>OCTO EVOLUTION</span><strong>◈ '+save.coins.toLocaleString()+'</strong></div><div class="evo-board">'+
  '<div class="evo-wing">'+[0,1,2,3].map(evolutionNode).join('')+'</div>'+
- '<div class="evo-hero"><div class="evo-halo"></div><img src="./assets/octopus/ui/evolution-hero.webp?v=1" alt="주인공 문어" draggable="false"><div class="evo-slots"><b>스킬 '+e.equipped.length+'/'+capacity+'</b>'+slot+'</div></div>'+
+ '<div class="evo-hero"><div class="evo-halo"></div><b class="evo-character-level" aria-label="현재 문어 레벨">LV. '+level+'</b><img src="./assets/octopus/ui/evolution-hero.webp?v=1" alt="주인공 문어" draggable="false"><div class="evo-slots"><b>스킬 '+e.equipped.length+'/'+capacity+'</b>'+slot+'</div></div>'+
  '<div class="evo-wing">'+[4,5,6,7].map(evolutionNode).join('')+'</div></div><div class="evo-details">'+evolutionDetail()+'</div></div>';
 }
 function renderGrow(){openPanel('문어 성장','',evolutionMarkup())}
@@ -1520,6 +1521,8 @@ function buildHum(){
 function updateStats(){
  var visibleSpecies=species.filter(function(sp){return !sp.archivedVisualDuplicate});
  var count=visibleSpecies.filter(function(sp){return (save.owned[sp.id]||0)>0}).length,h=humanOwnedCount();
+ var levelHud=$('characterLevelHud');
+ if(levelHud){levelHud.textContent='LV. '+evolutionGrowthLevel();levelHud.hidden=view!=='fish';}
  $('coins').textContent='◈ '+save.coins.toLocaleString()+'　🐟 '+count+'/'+visibleSpecies.length+'　🧑 '+h+'/'+humanRosterSize();
 }
 function setMode(m){
