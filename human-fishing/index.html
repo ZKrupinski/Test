@@ -502,9 +502,6 @@ header nav button.active{background:linear-gradient(#ffedb8,#edba64);border-colo
 .zone-card.selected{border:3px solid #ffc868;box-shadow:0 0 14px #ffd47888,inset 0 0 8px #ffd688}
 .zone-number,.zone-count{position:absolute;top:9px;border-radius:9px;background:#061c2ddc;padding:5px 10px;color:#fff0b7;font-size:29px;font-weight:950;text-shadow:0 2px #092533}
 .zone-number{left:10px}.zone-count{right:10px;color:#dcfff6}.zone-name{font-size:31px;font-weight:950;line-height:1.12;text-shadow:0 2px 4px #001218;white-space:normal;overflow-wrap:anywhere}
-.ui-pager{display:flex;flex:none;align-items:center;justify-content:center;gap:20px;min-height:68px;color:#c9efe6}
-.ui-pager button,.ui-pager select{min-height:66px;border:2px solid #689aa8;border-radius:12px;background:linear-gradient(#205261,#0b3040);color:#e9fff8;font-size:30px;font-weight:950;padding:8px 18px;min-width:90px}
-.ui-pager button:disabled{opacity:.35;cursor:default}.ui-pager .page-label{font-size:26px;font-weight:900;min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
 .book-tools{display:flex;align-items:stretch;gap:10px;flex:none;min-height:74px}
 .book-tools .toolbar{flex:1;min-width:0;flex-wrap:nowrap;margin:0;gap:12px}
 .book-tools .toolbar input,.book-tools .toolbar select{min-width:0;max-width:none;width:50%;height:76px;font-size:28px;padding:10px 16px;font-weight:750}
@@ -552,7 +549,6 @@ header nav button.active{background:linear-gradient(#ffedb8,#edba64);border-colo
 .sideinfo .slot{padding:5px;min-height:65px}.sideinfo .slot button{font-size:28px;padding:5px 14px;min-width:65px;min-height:56px}.aqua-counts{font-size:29px;color:#ffe2a0;font-weight:950}
 .aqua-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.aqua-tabs button{flex:1;min-width:115px;min-height:60px;border:1px solid #709aa5;background:#113b4c;color:#ddf8ed;font-size:24px;font-weight:900;border-radius:10px;padding:5px}
 .aqua-tabs button.selected{background:#f2c978;color:#1d3340}.aqua-page-list{min-height:0}.aqua-page-list .slot{min-height:63px}.aqua-page-list .slot span{white-space:normal}
-.sideinfo .ui-pager{gap:6px;min-height:57px}.sideinfo .ui-pager button,.sideinfo .ui-pager select{min-height:55px;font-size:25px;min-width:64px;padding:5px 10px}.sideinfo .ui-pager .page-label{font-size:22px;min-width:100px}
 .aqua-sale-card{width:790px}.aqua-sale-head h2{font-size:36px}.aqua-sale-head p{font-size:27px}.aqua-sale-row{font-size:29px}.aqua-sale-row small{font-size:22px}.aqua-sale-total{font-size:29px}.aqua-sale-total strong{font-size:43px}.aqua-sale-close{min-height:76px;font-size:32px}
 #currentText{font-size:24px}#currentArrow{font-size:35px}.center-banner strong{font-size:26px}.center-banner p{font-size:18px}.catch-card-size{font-size:22px}.catch-card-size .size-label{font-size:18px}
 
@@ -569,14 +565,98 @@ header nav button.active{background:linear-gradient(#ffedb8,#edba64);border-colo
 #gearCards .loadout-metrics em{font-size:22px}
 #gearCards .loadout-next{font-size:25px}
 #gearCards .loadout-actions button{min-height:77px;font-size:33px}
-#gearPager .page-jump{min-width:315px;max-width:480px}
 #shopCards .shop-icon{width:165px;min-width:165px;height:165px}
 #shopCards .shop-card{grid-template-columns:165px minmax(0,1fr)}
 #shopCards .shop-detail h3{font-size:35px}
 
+
+/* Compact corner icons: preserve the fishing view rather than overlaying the hero. */
+header{height:74px;min-height:74px;padding:5px 14px;background:none}
+header nav{gap:5px;align-items:center}
+header nav button{width:65px;height:65px;min-width:65px;min-height:65px;padding:0;gap:0;border-radius:12px;border:1.5px solid #82b3b9aa;background:linear-gradient(150deg,#195064d9,#082d3ed9);box-shadow:0 2px 3px #001d2f8c;font-size:0}
+header nav button span{font-size:39px;line-height:1;filter:drop-shadow(0 2px 2px #092634)}
+header nav button.active{border:2px solid #ffdb8c;background:linear-gradient(#ffe0a5,#cba65d);box-shadow:0 2px 3px #001d2f8c}
+.top{top:78px;right:14px;left:auto}
+.hud-meta{gap:5px}.coins{padding:5px 9px;gap:9px;border-radius:9px}
+.coin-value{font-size:26px}.collection-counts{font-size:20px}
+.character-level-hud{font-size:25px;min-width:100px;padding:4px 9px;border-radius:8px}
+#autoFishStatus{top:79px;font-size:19px}
+.aqua-controls{top:128px;gap:7px}.aqua-controls button,.aqua-controls #aquaManage{min-height:61px;font-size:25px;padding:8px 15px}
+#panel{inset:78px 12px 12px}
+#panelBody .book-cards{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:235px;gap:10px;align-content:start;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding-right:5px;scrollbar-width:thin}
+#panelBody .book-cards .card{min-height:0;aspect-ratio:auto;touch-action:pan-y}
+#panelBody .book-fish-caption .name,#panelBody .book-cards .book-human-card .book-fish-caption .name{font-size:26px}
+#panelBody .book-fish-caption .book-detail{font-size:20px}
+.sideinfo{top:260px;max-height:calc(100% - 277px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+.aqua-tabs{position:sticky;top:0;z-index:2;background:#0a293af7;padding:4px 0}
+.inventory-layout{display:grid;grid-template-columns:minmax(0,1fr) 448px;gap:14px;flex:1;min-height:0;overflow:hidden}
+.inventory-tiles{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:10px;min-width:0;min-height:0;align-items:stretch}
+.inventory-tile{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;min-height:0;gap:7px;padding:9px 5px;border:2px solid #5c98a4;background:linear-gradient(145deg,#205466,#092a3d);border-radius:17px;color:#ecfff7;box-shadow:inset 0 1px 2px #c9f8df26}
+.inventory-tile.selected{border:3px solid #ffe1a0;background:linear-gradient(146deg,#41666d,#163d4b);box-shadow:0 0 12px #ffcd6c72}
+.inventory-tile.equipped .inventory-value{color:#b5f4bf}
+.inventory-tile .shop-icon,.inventory-tile .shop-icon.rod-bitmap-preview,.inventory-tile .shop-icon.bait-bitmap-preview{width:min(92%,156px);min-width:0;height:auto;aspect-ratio:1;font-size:94px;flex:0 1 auto;align-self:center;border:none;background-color:transparent;border-radius:12px}
+.inventory-tile .shop-icon.rod-bitmap-preview img{width:100%;height:100%;object-fit:contain}
+.inventory-tile .inventory-name{font-size:25px;line-height:1.12;text-align:center;word-break:keep-all;overflow-wrap:anywhere;font-weight:900;min-height:2.24em;display:flex;align-items:center;justify-content:center}
+.inventory-tile .inventory-value{font-size:29px;font-weight:950;line-height:1.1;color:#ffe1a0}
+#gearTiles .inventory-tile:only-child .shop-icon{width:min(95%,320px);font-size:185px}
+#gearTiles .inventory-tile:only-child .inventory-name{font-size:40px;min-height:1.15em}
+#gearTiles .inventory-tile:only-child .inventory-value{font-size:37px}
+.inventory-detail{min-width:0;min-height:0;display:block;overflow:hidden}
+#gearCards .shop-card,#shopCards .shop-card{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:0;padding:13px 15px;overflow:hidden;border-radius:17px}
+#gearCards .shop-card>.shop-icon,#shopCards .shop-card>.shop-icon{display:none}
+#gearCards .shop-detail,#shopCards .shop-detail{display:flex;flex-wrap:wrap;align-content:center;gap:4px;min-height:0}
+#gearCards .shop-detail h3,#shopCards .shop-detail h3{font-size:34px;line-height:1.1}
+#gearCards .shop-detail .shop-badge,#shopCards .shop-detail .shop-badge{font-size:22px}
+#gearCards .shop-detail .item-trait,#shopCards .shop-detail .item-trait{font-size:23px;line-height:1.12}
+#gearCards .loadout-metrics,#shopCards .loadout-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0}
+#gearCards .loadout-metrics span,#shopCards .loadout-metrics span{font-size:20px;line-height:1.07;min-height:57px;padding:6px;font-weight:800}
+#gearCards .loadout-metrics b,#shopCards .loadout-metrics b{font-size:29px;display:block;margin:2px 0 0;white-space:nowrap}
+#gearCards .loadout-metrics em,#shopCards .loadout-metrics em{font-size:19px;display:block}
+#gearCards .loadout-next{font-size:20px;line-height:1.12}
+#gearCards .loadout-actions button,#shopCards .shop-buttons button{min-height:66px;font-size:27px;font-weight:950}
+
+
+/* Narrow left icon rails free vertical space for artwork and goods. */
+#panel.open:has(#gearLayout) #panelBody,#panel.open:has(#shopLayout) #panelBody{display:grid;grid-template-columns:84px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px;align-items:stretch;overflow:hidden}
+#panelBody .loadout-slots,#panelBody .shop-controls{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;margin:0;padding:6px;background:#082b3bd6;border:1px solid #467782;border-radius:15px;height:max-content;min-height:0}
+#panelBody .shop-tabs{display:flex;flex-direction:column;gap:9px;width:100%}
+#panelBody .loadout-slot,#panelBody .shop-tabs button{width:70px;min-width:70px;height:70px;min-height:70px;font-size:42px;padding:0;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;border:1px solid #5c90a1;background:#123a4c;color:#fff}
+#panelBody .loadout-slot .loadout-icon{font-size:42px;line-height:1}
+#panelBody .loadout-slot.selected,#panelBody .shop-tabs button.selected{border:2px solid #ffd47f;background:linear-gradient(#ffdfa4,#ac8a49)}
+#gearLayout,#shopLayout,#gearSummary{grid-column:2;grid-row:1;min-width:0;min-height:0}
+#panel .shop-sort select{height:60px;width:185px;padding:5px 9px;font-size:25px}
+#panel .gear-toolbar{min-height:60px}
+.inventory-layout{grid-template-columns:minmax(0,1fr) 420px;gap:12px}
+.inventory-tiles{gap:8px}
+.inventory-tile .inventory-name{font-size:24px;min-height:2.24em}
+.inventory-tile .inventory-value{font-size:27px}
+.inventory-tile .shop-icon,.inventory-tile .shop-icon.rod-bitmap-preview,.inventory-tile .shop-icon.bait-bitmap-preview{width:min(95%,160px);font-size:90px}
+#gearTiles .inventory-tile:only-child .shop-icon{width:min(92%,320px);font-size:182px}
+#panelBody .book-cards{grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:174px;gap:8px}
+#panelBody .book-cards .card{padding:3px 6px;cursor:pointer;gap:3px;border-radius:11px}
+#panelBody .book-fish-caption{height:44px;flex-basis:44px;gap:1px;display:grid;grid-template-rows:auto auto;padding:2px 1px 0}
+#panelBody .book-fish-caption .name,#panelBody .book-cards .book-human-card .book-fish-caption .name{font-size:22px}
+#panelBody .book-fish-caption .book-detail{font-size:16px;line-height:1.05}
+.book-tools{min-height:60px}
+.book-tools .toolbar input,.book-tools .toolbar select{height:62px;min-height:62px;font-size:26px}
+.book-recent-discovery{padding:3px 8px}.book-recent-thumb{height:54px;width:80px;flex-basis:80px}.book-recent-thumb canvas,.book-recent-thumb img{max-height:54px}
+.book-recent-text small{font-size:19px}.book-recent-text strong{font-size:23px}.book-recent-text span{font-size:17px}
+#bookInspect{position:absolute;inset:0;z-index:16;background:#031821d9;display:grid;place-items:center;padding:24px;border-radius:19px;touch-action:manipulation}
+.book-inspect-panel{width:87%;height:95%;display:flex;flex-direction:column;position:relative;align-items:center;justify-content:center;overflow:hidden;padding:18px 26px 16px;border:2px solid #88c2c9;border-radius:24px;background:radial-gradient(ellipse at 50% 48%,#2f6878,#0a3145 61%,#061e30);box-shadow:0 8px 28px #00121b}
+.book-inspect-close{position:absolute;z-index:2;right:12px;top:12px;min-height:68px;min-width:74px;font-size:33px;color:#fff2d4}
+.book-inspect-art{width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.book-inspect-art img,.book-inspect-art canvas{display:block;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;image-rendering:auto;pointer-events:none}
+.book-inspect-art img.fish-ui-mirror{transform:scaleX(-1)}
+#bookInspect.locked img{filter:brightness(0) drop-shadow(0 0 3px #90c5c9)}
+.book-inspect-caption{flex:none;text-align:center;max-width:100%;display:flex;flex-direction:column;gap:5px}
+.book-inspect-caption strong{font-size:48px;font-weight:950;color:#ffdea0;line-height:1.1}
+.book-inspect-caption span{font-size:28px;font-weight:850;color:#c6e8e5;line-height:1.1}
+.aqua-tabs{gap:5px;margin:4px 0;padding:3px 0}
+.aqua-tabs button{flex:0 0 80px;min-width:80px;height:51px;min-height:51px;padding:2px;font-size:28px;line-height:1}
+
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
-<nav aria-label="게임 메뉴"><button id="navFish" class="active"><span>🎣</span>낚시</button><button id="navHuman" hidden>🧑 인간낚시</button><button id="navTank"><span>🐠</span>수족관</button><button id="navBook"><span>📖</span>도감</button><button id="navGrow"><span>🐙</span>성장</button><button id="navGear"><span>🎒</span>장비</button><button id="navShop" hidden aria-hidden="true" tabindex="-1">상점</button></nav></header>
+<nav aria-label="게임 메뉴"><button id="navFish" class="active" aria-label="낚시" title="낚시"><span aria-hidden="true">🎣</span></button><button id="navHuman" hidden>🧑 인간낚시</button><button id="navTank" aria-label="수족관" title="수족관"><span aria-hidden="true">🐠</span></button><button id="navBook" aria-label="도감" title="도감"><span aria-hidden="true">📖</span></button><button id="navGrow" aria-label="성장" title="성장"><span aria-hidden="true">🐙</span></button><button id="navGear" aria-label="장비" title="장비"><span aria-hidden="true">🎒</span></button><button id="navShop" hidden aria-hidden="true" tabindex="-1">상점</button></nav></header>
 <div class="stage" id="stage" inert><canvas id="game" width="1280" height="720" aria-label="PC: 마우스로 문어 미끼를 직접 움직이고 클릭으로 포획. 모바일: 화면 아래 절반을 터치해 조이스틱으로 움직이고 손을 떼서 포획."></canvas><div id="virtualJoystick" aria-hidden="true"><div id="virtualKnob"></div></div>
 <div class="hud top"><div class="tag" style="display:none" aria-hidden="true"><small id="stageNo">STAGE 01 / 12</small><span id="stageName">열대 수초 수조</span></div><div class="hud-meta"><div id="characterLevelHud" class="character-level-hud" aria-label="현재 문어 레벨" hidden>LV. 1</div><div class="coins" id="coins">◈ 0　🐟 0/240</div></div></div>
 <div id="autoFishStatus" role="status" aria-live="polite" aria-hidden="true">🎣 AUTO FISHING</div>
@@ -956,23 +1036,28 @@ canvas.addEventListener('lostpointercapture',function(e){if(joystick.active&&joy
 window.addEventListener('blur',function(){if(joystick.active)hideVirtualJoystick()});
 $('action').onclick=function(){if(view!=='fish'&&view!=='human')return;if(hook)return;release()};
 function openPanel(title,desc,inner){stopCatchShowcase();$('panelTitle').textContent=title;$('panelDesc').textContent=desc;$('panelBody').innerHTML=inner;$('panel').classList.add('open')}
-function uiPagerMarkup(id){return '<div class="ui-pager" id="'+id+'"><button type="button" class="page-prev" aria-label="이전 페이지">◀</button><span class="page-label" aria-live="polite"></span><select class="page-jump" aria-label="페이지 바로 이동"></select><button type="button" class="page-next" aria-label="다음 페이지">▶</button></div>'}
-function uiPager(grid,pager,size,initial,filter,onChange){
- var cards=Array.from(grid.children),page=initial||0;
- var prev=pager.querySelector('.page-prev'),next=pager.querySelector('.page-next'),label=pager.querySelector('.page-label'),jump=pager.querySelector('.page-jump');
- function draw(reset){
-  var list=cards.filter(function(c){return !filter||filter(c)}),max=Math.max(1,Math.ceil(list.length/size));
-  if(reset)page=0;page=Math.max(0,Math.min(page,max-1));
-  var shown=new Set(list.slice(page*size,(page+1)*size));
-  cards.forEach(function(c){c.hidden=!shown.has(c)});
-  label.textContent=list.length?' '+(page*size+1)+'–'+Math.min((page+1)*size,list.length)+' / '+list.length:'0 / 0';
-  if(jump.options.length!==max){jump.innerHTML=Array.from({length:max},function(_,i){return '<option value="'+i+'">'+(i+1)+' / '+max+'</option>'}).join('')}
-  if(size===1&&list.length&&list.every(function(c){return c.querySelector('h3')})){Array.from(jump.options).forEach(function(opt,i){opt.textContent=(i+1)+' · '+list[i].querySelector('h3').textContent})}
-  jump.value=String(page);prev.disabled=page===0;next.disabled=page>=max-1;
-  if(onChange)onChange(page);
+function uiInventoryTiles(prefix,cat,items,focused,detailHtml,forShop){
+ var current=selectedGear(cat);
+ var tileMarkup=items.map(function(item){
+  var owned=save.gearOwned[cat].includes(item.id),equipped=item.id===current.id,lv=gearLevel(cat,item.id);
+  var info=equipped?'장착 중':forShop?(owned?'보유':'◈ '+item.price.toLocaleString()):'LV. '+lv;
+  return '<button type="button" class="inventory-tile '+(equipped?'equipped ':'')+(item.id===focused?'selected':'')+'" data-inventory-id="'+item.id+'" aria-pressed="'+(item.id===focused)+'" aria-label="'+escapeHtml(item.name+' '+info)+'">'+equipmentIconMarkup(cat,item)+
+   '<span class="inventory-name">'+escapeHtml(item.name)+'</span><span class="inventory-value">'+info+'</span></button>';
+ }).join('');
+ return '<div class="inventory-layout" id="'+prefix+'Layout"><div class="inventory-tiles" id="'+prefix+'Tiles" style="--cols:'+(items.length>5?Math.ceil(items.length/2):Math.max(1,items.length))+';--rows:'+(items.length>5?2:1)+'">'+tileMarkup+'</div><div class="inventory-detail" id="'+prefix+'Cards">'+detailHtml+'</div></div>';
+}
+function uiInventorySelect(prefix,focused,onChange){
+ var tiles=$(prefix+'Tiles'),details=$(prefix+'Cards');
+ if(!tiles||!details||!tiles.children.length)return;
+ var buttons=Array.from(tiles.children),panes=Array.from(details.children);
+ function select(id){
+  if(!buttons.some(function(btn){return btn.dataset.inventoryId===id}))id=buttons[0].dataset.inventoryId;
+  buttons.forEach(function(btn){var v=btn.dataset.inventoryId===id;btn.classList.toggle('selected',v);btn.setAttribute('aria-pressed',String(v))});
+  panes.forEach(function(pane){pane.hidden=pane.dataset.itemId!==id});
+  if(onChange)onChange(id);
  }
- prev.onclick=function(){page--;draw()};next.onclick=function(){page++;draw()};jump.onchange=function(){page=Number(this.value);draw()};
- draw();return draw;
+ buttons.forEach(function(btn){btn.onclick=function(){select(btn.dataset.inventoryId)}});
+ select(focused);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function renderBook(filter,query){filter=filter===undefined?-1:Number(filter);query=query||'';var count=Object.keys(save.owned).length;var tool='<div class="toolbar"><input id="search" placeholder="물고기 이름 검색" value="'+escapeHtml(query)+'"><select id="filter"><option value="-1">전체 서식지 12곳</option>'+habitats.map(function(h,i){return '<option value="'+i+'" '+(i===filter?'selected':'')+'>'+escapeHtml(h)+'</option>'}).join('')+'</select></div>';var visible=species.filter(function(s){return(filter===-1||s.habitat===filter)&&s.name.includes(query)});var cards='<div class="cards">'+visible.map(function(s){var n=save.owned[s.id]||0;return '<div class="card '+(n?'':'locked')+'"><div class="face">'+(n?'🐟':'◈')+'</div><div class="name">'+(n?escapeHtml(s.name):'???')+'</div><div class="meta">'+escapeHtml(habitats[s.habitat])+'</div><div class="num">'+(n?'보유 '+n+'마리':s.id+' · 미발견')+'</div></div>'}).join('')+'</div>';openPanel('물고기 도감','실제 어종 기반 240종 · 발견 '+count+' / 240 · 알파용 임시 아이콘',tool+cards);$('search').oninput=function(){var q=this.value,f=Number($('filter').value),list=species.filter(function(s){return f===-1||s.habitat===f});document.querySelectorAll('#panelBody .cards .card').forEach(function(el,i){el.style.display=!q||list[i]&&list[i].name.includes(q)?'':'none'})};$('filter').onchange=function(){renderBook(Number(this.value),'')}}
@@ -1845,6 +1930,25 @@ function bookRecentDiscoveryCard(){
   '</div><div class="book-recent-text"><small>방금 발견</small><strong>'+escapeHtml(name)+
   '</strong><span>'+escapeHtml(detail)+'</span></div></aside>';
 }
+function inspectBookCard(card){
+ if(!card||card.hidden)return;
+ var prior=$('bookInspect');if(prior)prior.remove();
+ var locked=card.classList.contains('locked'),origin=card.querySelector('.book-fish-thumb img,.book-fish-thumb canvas');
+ if(!origin)return;
+ var overlay=document.createElement('div');overlay.id='bookInspect';overlay.className=locked?'locked':'';
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','도감 확대');
+ overlay.innerHTML='<div class="book-inspect-panel"><button type="button" class="smallbtn book-inspect-close" aria-label="확대 닫기">✕</button><div class="book-inspect-art"></div><div class="book-inspect-caption"><strong></strong><span></span></div></div>';
+ var art=overlay.querySelector('.book-inspect-art');
+ if(origin.tagName==='CANVAS'){var clone=document.createElement('canvas');clone.width=origin.width;clone.height=origin.height;clone.getContext('2d').drawImage(origin,0,0);art.append(clone)}
+ else{var img=origin.cloneNode(true);img.removeAttribute('loading');art.append(img)}
+ overlay.querySelector('.book-inspect-caption strong').textContent=locked?'???':card.querySelector('.name').textContent;
+ overlay.querySelector('.book-inspect-caption span').textContent=locked?card.querySelector('.book-detail').textContent:card.title;
+ function close(){overlay.remove();card.focus({preventScroll:true})}
+ overlay.querySelector('.book-inspect-close').onclick=close;
+ overlay.onclick=function(event){if(event.target===overlay)close()};
+ overlay.onkeydown=function(event){if(event.key==='Escape'){event.stopPropagation();close()}};
+ $('panelBody').append(overlay);overlay.querySelector('.book-inspect-close').focus({preventScroll:true});
+}
 function renderBook(filter,query){
  filter=filter===undefined?-3:Number(filter);query=query||'';
  var catalogueSpecies=species.filter(function(sp){return !sp.archivedVisualDuplicate});
@@ -1862,7 +1966,7 @@ function renderBook(filter,query){
  var cards='<div class="cards book-cards">'+visibleHuman.map(function(a){
   var id=String(a.id),n=humanOwnedForDisplay(id),tier=humanTier(a.id);
   var name=n?escapeHtml(a.name):'???',detail=n?tier+' · 보유 '+n:'H'+String(a.id+1).padStart(3,'0')+' · 미발견';
-  return '<div class="card book-human-card '+(n?'':'locked')+'" data-name="'+escapeHtml(a.name)+'" title="'+escapeHtml(a.name+' · '+tier)+'">'+
+  return '<div class="card book-human-card '+(n?'':'locked')+'" data-name="'+escapeHtml(a.name)+'" title="'+escapeHtml(n?a.name+' · '+tier:'미발견')+'" role="button" tabindex="0" aria-label="'+escapeHtml(n?a.name+' 확대':'미발견 인간 실루엣 확대')+'">'+
    '<div class="book-fish-thumb book-human-thumb"><canvas class="human-codex-canvas" width="362" height="360" data-human-owned="'+(n?'1':'0')+'" data-human-id="'+a.id+'" role="img" aria-label="'+(n?'획득한 인간형 컬러 원화':'미획득 인간형 검은 실루엣')+'"></canvas></div>'+
    '<div class="book-fish-caption"><span class="name">'+name+'</span><span class="book-detail">'+detail+'</span></div></div>';
  }).join('')+visibleFish.map(function(sp,photoIndex){
@@ -1878,7 +1982,7 @@ function renderBook(filter,query){
    (n?' · 보유 '+n+'마리':' · 미발견');
   var alt=n?sp.name+' 물고기 원본 그림':'미발견 물고기 검은 실루엣';
   return '<div class="card book-fish-card '+(n?'':'locked')+
-   '" data-name="'+escapeHtml(sp.name)+'" title="'+escapeHtml(info)+'">'+
+   '" data-name="'+escapeHtml(sp.name)+'" title="'+escapeHtml(n?info:'미발견')+'" role="button" tabindex="0" aria-label="'+escapeHtml(n?sp.name+' 확대':'미발견 생물 실루엣 확대')+'">'+
    '<div class="book-fish-thumb"><img src="'+source+'" class="fish-ui-art'+(fishUiMirrorSource(sp)?' fish-ui-mirror':'')+'" alt="'+escapeHtml(alt)+
    '" loading="eager" decoding="async" draggable="false"></div>'+
    '<div class="book-fish-caption"><span class="name">'+name+
@@ -1888,13 +1992,21 @@ function renderBook(filter,query){
  var normalCount=catalogueSpecies.filter(function(sp){return !sp.specialCreature&&(save.owned[sp.id]||0)>0}).length;
  var specialTotal=catalogueSpecies.filter(function(sp){return sp.specialCreature}).length;
  var specialCount=catalogueSpecies.filter(function(sp){return sp.specialCreature&&(save.owned[sp.id]||0)>0}).length;
- openPanel('도감','물고기 '+normalCount+'/'+normalTotal+' · 특수 생물 '+specialCount+'/'+specialTotal+' · 인간 '+hCount+'/'+totalHumans, '<div class="book-tools">'+tool+bookRecentDiscoveryCard()+'</div>'+cards+uiPagerMarkup('bookPager'));
+ openPanel('도감','물고기 '+normalCount+'/'+normalTotal+' · 특수 생물 '+specialCount+'/'+specialTotal+' · 인간 '+hCount+'/'+totalHumans, '<div class="book-tools">'+tool+bookRecentDiscoveryCard()+'</div>'+cards);
  paintHumanCodexThumbs();
  // The shared resource gate handles thumbnail failures and user retries.
- var refreshBookPage=uiPager(document.querySelector('.book-cards'),$('bookPager'),8,0,function(card){
-  return card.dataset.name.toLowerCase().includes($('search').value.trim().toLowerCase());
- });
- $('search').oninput=function(){refreshBookPage(true)};
+ function filterBook(){
+  var q=$('search').value.trim().toLowerCase(),grid=document.querySelector('.book-cards');
+  if(!grid)return;
+  Array.from(grid.children).forEach(function(card){card.hidden=!card.dataset.name.toLowerCase().includes(q)});
+  grid.scrollTop=0;
+ }
+ $('search').oninput=filterBook;if(query)filterBook();
+ var bookGrid=document.querySelector('.book-cards');
+ if(bookGrid){
+  bookGrid.onclick=function(event){var card=event.target.closest('.card');if(card&&bookGrid.contains(card))inspectBookCard(card)};
+  bookGrid.onkeydown=function(event){if((event.key==='Enter'||event.key===' ')&&event.target.classList.contains('card')){event.preventDefault();inspectBookCard(event.target)}};
+ }
  $('filter').onchange=function(){renderBook(Number(this.value),$('search').value)};
 }
 function renderTankSide(){
@@ -1945,7 +2057,7 @@ function renderTankSide(){
  }});
  document.querySelectorAll('[data-fishremove]').forEach(function(btn){btn.onclick=function(){save.placed.splice(Number(this.dataset.fishremove),1);persist();renderTankSide()}});
 }
-var aquaManageGroup=0,aquaManagePage=0;
+var aquaManageGroup=0;
 function uiAquariumLayout(){
  var panel=$('sideinfo'),children=Array.from(panel.children),groups=[],section=null;
  children.forEach(function(el,i){
@@ -1955,15 +2067,14 @@ function uiAquariumLayout(){
  if(!groups.length)return;
  var nav=document.createElement('div');nav.className='aqua-tabs';
  var list=document.createElement('div');list.className='aqua-page-list';
- var pagerDoc=document.createElement('div');pagerDoc.innerHTML=uiPagerMarkup('aquaPager');
- panel.append(nav,list,pagerDoc.firstElementChild);
- var tabs=groups.map(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g.name.replace(/^[^가-힣]+/,'');b.onclick=function(){aquaManageGroup=i;aquaManagePage=0;draw()};nav.append(b);return b});
+ panel.append(nav,list);
+ var tabs=groups.map(function(g,i){var b=document.createElement('button');b.type='button';var label=g.name.replace(/^[^가-힣]+/,'');b.title=label;b.setAttribute('aria-label',label);b.textContent=(label.includes('인간')?'🧑':'🐟')+(label.includes('전시 중')?'−':'＋');b.onclick=function(){aquaManageGroup=i;draw()};nav.append(b);return b});
  function draw(){
   aquaManageGroup=Math.min(aquaManageGroup,groups.length-1);
   tabs.forEach(function(b,i){b.classList.toggle('selected',i===aquaManageGroup)});
   list.replaceChildren();
   groups.forEach(function(g,i){var box=document.createElement('div');box.className='aqua-group';box.hidden=i!==aquaManageGroup;g.nodes.forEach(function(el){box.append(el)});list.append(box)});
-  uiPager(list.children[aquaManageGroup],$('aquaPager'),3,aquaManagePage,null,function(p){aquaManagePage=p});
+  panel.scrollTop=0;
  }draw();
 }
 function drawOcto(now){
@@ -2282,7 +2393,7 @@ setMode=function(mode){
  }
 };
 $('navShop').onclick=function(){setMode('shop')};
-$('navGear').onclick=function(){gearPage=null;gearStatsOpen=false;setMode('gear')};
+$('navGear').onclick=function(){gearFocus=null;gearStatsOpen=false;setMode('gear')};
 function buildFish(){
  fish=[];
  for(var i=0;i<16;i++){
@@ -2535,7 +2646,7 @@ function rodHandlingHtml(gear,lv){
   '</b> · 제동력 <b>'+brake+'</b> · 흔들림 <b>'+Math.round(p.wobble)+'px/s</b></p>';
 }
 
-var equipmentCategory='rod',gearPage=null,shopPage=0,gearStatsOpen=false;
+var equipmentCategory='rod',gearFocus=null,shopFocus=null,gearStatsOpen=false;
 function equipmentItem(cat,id){
  var rows=gearCatalog[cat]||[],i=rows.findIndex(function(v){return v[0]===id});
  return i<0?null:{id:rows[i][0],name:rows[i][1],desc:rows[i][2],price:rows[i][3],color:rows[i][4],tier:i};
@@ -2590,20 +2701,18 @@ function equipmentIconMarkup(cat,item){
  return '<div class="shop-icon" style="border-color:'+item.color+';color:'+item.color+'">'+gearIcons[cat]+'</div>';
 }
 function renderEquipment(){
- var slots='<div class="loadout-slots">'+Object.keys(gearCatalog).map(function(cat){
-  var g=selectedGear(cat);
-  return '<button type="button" data-gear-slot="'+cat+'" class="loadout-slot '+(equipmentCategory===cat?'selected':'')+'"><span class="loadout-icon">'+(cat==='rod'?'<img class="loadout-rod-img" src="'+rodBitmapPath(g.id)+'" alt="">':
-  cat==='bait'?'<span class="loadout-bait-img" role="img" aria-label="'+escapeHtml(g.name)+
-  '" style="'+baitSpriteCss(g.tier)+';background-position:'+baitSpritePosition(g.tier)+'"></span>':gearIcons[cat])+'</span><span><small>'+gearCategoryNames[cat]+'</small><strong>'+escapeHtml(g.name)+'</strong><small>Lv.'+gearLevel(cat,g.id)+'/10</small></span></button>';
+ var slots='<div class="loadout-slots" aria-label="장비 분류">'+Object.keys(gearCatalog).map(function(cat){
+  var name=gearCategoryNames[cat];
+  return '<button type="button" data-gear-slot="'+cat+'" class="loadout-slot '+(equipmentCategory===cat?'selected':'')+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(equipmentCategory===cat)+'"><span class="loadout-icon" aria-hidden="true">'+gearIcons[cat]+'</span></button>';
  }).join('')+'</div>';
  var cat=equipmentCategory,current=selectedGear(cat);
  var owned=save.gearOwned[cat].map(function(id){return equipmentItem(cat,id)}).filter(Boolean).sort(function(a,b){return a.tier-b.tier});
- if(gearPage===null)gearPage=Math.max(0,owned.findIndex(function(item){return item.id===current.id}));
+ if(!owned.some(function(item){return item.id===gearFocus}))gearFocus=current.id;
  var cards=owned.map(function(item){
   var lv=gearLevel(cat,item.id),equipped=current.id===item.id,max=lv===10,cost=gearPrice(cat,item);
   var next=max?[]:equipmentMetrics(cat,item,lv+1),now=equipmentMetrics(cat,item,lv);
   var delta=next.map(function(v,i){var d=+(v[1]-now[i][1]).toFixed(1);return d?(v[0]+' '+(d>0?'+':'')+d+v[2]):''}).filter(Boolean).join(' · ');
-  return '<article class="shop-card '+(equipped?'equipped':'')+'">'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
+  return '<article class="shop-card '+(equipped?'equipped':'')+'" data-item-id="'+item.id+'" '+(item.id===gearFocus?'':'hidden')+'>'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
    '<span class="shop-badge">'+(equipped?'● 장착 중':'보유 장비')+'</span><span class="shop-badge">TIER '+(item.tier+1)+'</span><span class="shop-badge">LV '+lv+'/10</span>'+
    '<p class="item-trait">'+escapeHtml(cat==='bait'?baitTraitPreview(item,lv):item.desc)+'</p>'+ 
    equipmentMetricsHtml(cat,item,lv,equipped?null:current)+
@@ -2614,11 +2723,11 @@ function renderEquipment(){
  }).join('');
  openPanel('장비','',
   '<div class="gear-toolbar"><div class="gear-balance">◈ '+save.coins.toLocaleString()+'</div><button type="button" class="smallbtn" id="gearStatsToggle">능력치</button><button type="button" class="smallbtn gear-transition" id="gearToShop">🛒 상점</button></div>'+
-  slots+'<div id="gearSummary" hidden>'+equipmentSummary()+'</div><div class="shop-grid" id="gearCards">'+cards+'</div>'+uiPagerMarkup('gearPager'));
- uiPager($('gearCards'),$('gearPager'),1,gearPage,null,function(p){gearPage=p});
- function syncStats(){ $('gearSummary').hidden=!gearStatsOpen;$('gearCards').hidden=gearStatsOpen;$('gearPager').hidden=gearStatsOpen;$('gearStatsToggle').textContent=gearStatsOpen?'장비 목록':'능력치'; }
+  slots+'<div id="gearSummary" hidden>'+equipmentSummary()+'</div>'+uiInventoryTiles('gear',cat,owned,gearFocus,cards,false));
+ uiInventorySelect('gear',gearFocus,function(id){gearFocus=id});
+ function syncStats(){ $('gearSummary').hidden=!gearStatsOpen;$('gearLayout').hidden=gearStatsOpen;$('gearStatsToggle').textContent=gearStatsOpen?'장비 목록':'능력치'; }
  $('gearStatsToggle').onclick=function(){gearStatsOpen=!gearStatsOpen;syncStats()};syncStats();
- document.querySelectorAll('[data-gear-slot]').forEach(function(b){b.onclick=function(){equipmentCategory=this.dataset.gearSlot;gearPage=null;gearStatsOpen=false;renderEquipment()}});
+ document.querySelectorAll('[data-gear-slot]').forEach(function(b){b.onclick=function(){equipmentCategory=this.dataset.gearSlot;gearFocus=null;gearStatsOpen=false;renderEquipment()}});
  document.querySelectorAll('[data-loadout]').forEach(function(b){b.onclick=function(){
   var cat=equipmentCategory,item=equipmentItem(cat,this.dataset.gearId),action=this.dataset.loadout;
   if(!item||!save.gearOwned[cat].includes(item.id))return;
@@ -2635,14 +2744,16 @@ function renderEquipment(){
      window.octoSidekicksSupport(time,gearPower('helper'));
   renderEquipment();
  }});
- $('gearToShop').onclick=function(){shopCategory=equipmentCategory;shopPage=0;setMode('shop')};
+ $('gearToShop').onclick=function(){shopCategory=equipmentCategory;shopFocus=null;setMode('shop')};
 }
 function renderShop(){
- var tabs='<div class="shop-controls"><div class="shop-tabs">'+Object.keys(gearCatalog).map(function(cat){
-  return '<button data-shop-tab="'+cat+'" class="'+(shopCategory===cat?'selected':'')+'">'+gearIcons[cat]+' '+gearCategoryNames[cat]+'</button>';
- }).join('')+'</div><label class="shop-sort">정렬 <select id="shopSort">'+
+ var tabs='<div class="shop-controls"><div class="shop-tabs" aria-label="상품 분류">'+Object.keys(gearCatalog).map(function(cat){
+  var name=gearCategoryNames[cat];
+  return '<button data-shop-tab="'+cat+'" class="'+(shopCategory===cat?'selected':'')+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(shopCategory===cat)+'">'+gearIcons[cat]+'</button>';
+ }).join('')+'</div></div>';
+ var sort='<label class="shop-sort" aria-label="정렬">정렬 <select id="shopSort" aria-label="상품 정렬">'+
   '<option value="tier">등급 낮은순</option><option value="price">가격 낮은순</option>'+
-  '<option value="level">레벨 높은순</option><option value="name">이름순</option></select></label></div>';
+  '<option value="level">레벨 높은순</option><option value="name">이름순</option></select></label>';
  var items=gearCatalog[shopCategory].map(function(v,i){return{id:v[0],name:v[1],desc:v[2],price:v[3],color:v[4],tier:i}});
  items.sort(function(a,b){
   if(shopSort==='price')return a.price-b.price;
@@ -2650,28 +2761,29 @@ function renderShop(){
   if(shopSort==='name')return a.name.localeCompare(b.name,'ko');
   return a.tier-b.tier;
  });
+ if(!items.some(function(item){return item.id===shopFocus}))shopFocus=items[0]&&items[0].id;
  var cards=items.map(function(item){
   var cat=shopCategory,owned=save.gearOwned[cat].includes(item.id),lv=gearLevel(cat,item.id),current=selectedGear(cat);
-  return '<article class="shop-card '+(current.id===item.id?'equipped':'')+'">'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
+  return '<article class="shop-card '+(current.id===item.id?'equipped':'')+'" data-item-id="'+item.id+'" '+(item.id===shopFocus?'':'hidden')+'>'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
    '<span class="shop-badge">'+(current.id===item.id?'● 장착 중':owned?'보유 중':'미보유')+'</span><span class="shop-badge">TIER '+(item.tier+1)+'</span><span class="shop-badge">LV '+lv+'/10</span>'+
    '<p class="item-trait">'+escapeHtml(cat==='bait'?baitTraitPreview(item,lv):item.desc)+'</p>'+ 
    equipmentMetricsHtml(cat,item,lv,owned?null:current)+
    '<div class="shop-buttons"><button type="button" data-shop-buy="'+item.id+'" '+(owned||save.coins<item.price?'disabled':'')+'>'+(owned?'보유 중 ✓':'◈ '+item.price.toLocaleString()+' 구매')+'</button></div></div></article>';
  }).join('');
  openPanel('상점','',
-  '<div class="gear-toolbar"><div class="gear-balance">◈ '+save.coins.toLocaleString()+'</div><button type="button" class="smallbtn gear-transition" id="shopToGear">🎒 장비</button></div>'+
-  tabs+'<div class="shop-grid" id="shopCards">'+cards+'</div>'+uiPagerMarkup('shopPager'));
- uiPager($('shopCards'),$('shopPager'),2,shopPage,null,function(p){shopPage=p});
+  '<div class="gear-toolbar"><div class="gear-balance">◈ '+save.coins.toLocaleString()+'</div>'+sort+'<button type="button" class="smallbtn gear-transition" id="shopToGear">🎒 장비</button></div>'+
+  tabs+uiInventoryTiles('shop',shopCategory,items,shopFocus,cards,true));
+ uiInventorySelect('shop',shopFocus,function(id){shopFocus=id});
  $('shopSort').value=shopSort;
- $('shopSort').onchange=function(){shopSort=this.value;shopPage=0;renderShop()};
- document.querySelectorAll('[data-shop-tab]').forEach(function(b){b.onclick=function(){shopCategory=b.dataset.shopTab;shopPage=0;renderShop()}});
+ $('shopSort').onchange=function(){shopSort=this.value;shopFocus=null;renderShop()};
+ document.querySelectorAll('[data-shop-tab]').forEach(function(b){b.onclick=function(){shopCategory=b.dataset.shopTab;shopFocus=null;renderShop()}});
  document.querySelectorAll('[data-shop-buy]').forEach(function(b){b.onclick=function(){
   var item=equipmentItem(shopCategory,b.dataset.shopBuy);
   if(!item||save.gearOwned[shopCategory].includes(item.id)||save.coins<item.price)return;
   save.coins-=item.price;save.gearOwned[shopCategory].push(item.id);
   persist();updateStats();playFoley('purchase');renderShop();
  }});
- $('shopToGear').onclick=function(){equipmentCategory=shopCategory;gearPage=null;gearStatsOpen=false;setMode('gear')};
+ $('shopToGear').onclick=function(){equipmentCategory=shopCategory;gearFocus=null;gearStatsOpen=false;setMode('gear')};
 }
 function buildFish(){
  fish=[];var bp=gearPower('bait'),lt=selectedGear('bait').tier;
