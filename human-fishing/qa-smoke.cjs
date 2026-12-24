@@ -667,26 +667,27 @@ const earlyToss=game.toss(startingFish,fxStart,0,clock/1000);
 assert.equal(earlyToss.phase,'impact');assert.equal(earlyToss.attached,true);
 const firstFrame=game.toss(startingFish,{...fxStart,elapsed:1/60},0,clock/1000);
 assert.equal(firstFrame.phase,'impact');assert.equal(firstFrame.scale,1);
-assert.ok(Math.hypot(firstFrame.x-earlyToss.x,firstFrame.y-earlyToss.y)>2,'Immediate body jolt');
+assert.ok(Math.hypot(firstFrame.x-earlyToss.x,firstFrame.y-earlyToss.y)>1,'Immediate body jolt');
 const distant={...startingFish,x:fxStart.x+fxStart.radius*.95,y:fxStart.y};
-const beforeSnap=game.toss(distant,{...fxStart,elapsed:.0239},0,clock/1000);
-const duringSnap=game.toss(distant,{...fxStart,elapsed:.060},0,clock/1000);
-const afterSnap=game.toss(distant,{...fxStart,elapsed:.091},0,clock/1000);
-assert.ok(Math.hypot(beforeSnap.x-distant.x,beforeSnap.y-distant.y)<1,'Impact stays local');
+const beforeSnap=game.toss(distant,{...fxStart,elapsed:.05999},0,clock/1000);
+const duringSnap=game.toss(distant,{...fxStart,elapsed:.30},0,clock/1000);
+const afterSnap=game.toss(distant,{...fxStart,elapsed:.551},0,clock/1000);
+assert.ok(Math.hypot(beforeSnap.x-distant.x,beforeSnap.y-distant.y)<.1,'Impact returns to its original position');
 assert.equal(duringSnap.phase,'gather');assert.equal(afterSnap.phase,'held');
 const gap=p=>Math.hypot(p.x-afterSnap.x,p.y-afterSnap.y);
-assert.ok(gap(duringSnap)<gap(beforeSnap)*.25,'At least 75% of pull completed by 60ms');
-// On real 60Hz frames the pull must be observable, not an instantaneous teleport.
-// The second and third frames close at least 30% and 75% of the original gap.
-const secondFrame=game.toss(distant,{...fxStart,elapsed:2/60},0,clock/1000);
-const thirdFrame=game.toss(distant,{...fxStart,elapsed:3/60},0,clock/1000);
-assert.equal(secondFrame.phase,'gather');assert.equal(thirdFrame.phase,'gather');
-assert.ok(gap(secondFrame)<gap(beforeSnap)*.70,'Second 60Hz frame must start a visible sharp snap');
-assert.ok(gap(thirdFrame)<gap(beforeSnap)*.25,'Third 60Hz frame must nearly finish the snap');
-for(const p of [beforeSnap,secondFrame,thirdFrame,duringSnap,afterSnap])assert.equal(p.scale,1);
-const nearEnd=game.toss(distant,{...fxStart,elapsed:.08999},0,clock/1000);
-const settled=game.toss(distant,{...fxStart,elapsed:.09},0,clock/1000);
-assert.ok(Math.hypot(nearEnd.x-settled.x,nearEnd.y-settled.y)<.1,'Snap ends continuously');
+assert.ok(gap(duringSnap)<gap(beforeSnap)*.75&&gap(duringSnap)>gap(beforeSnap)*.25,
+ 'At 300ms the visible pull is progressing, not already teleported');
+let previous=beforeSnap;
+for(let i=4;i<=33;i++){
+ const pose=game.toss(distant,{...fxStart,elapsed:i/60},0,clock/1000);
+ assert.equal(pose.scale,1);
+ assert.ok(Math.hypot(pose.x-previous.x,pose.y-previous.y)<Math.max(12,gap(beforeSnap)*.13),
+  'No one-frame snap during the curved pull');
+ previous=pose;
+}
+const nearEnd=game.toss(distant,{...fxStart,elapsed:.54999},0,clock/1000);
+const settled=game.toss(distant,{...fxStart,elapsed:.55},0,clock/1000);
+assert.ok(Math.hypot(nearEnd.x-settled.x,nearEnd.y-settled.y)<.1,'Gather ends continuously');
 // The destination itself must be compact, not merely reached faster.
 const six={...fxStart,caught:Array.from({length:6},()=>({...startingFish,size:1.2})),elapsed:.10};
 for(let i=0;i<6;i++){const slot=game.gripSlot(six,i);assert.ok(Math.hypot(slot.x,slot.y)<=61,'Six fish cluster within 61px of lure');}

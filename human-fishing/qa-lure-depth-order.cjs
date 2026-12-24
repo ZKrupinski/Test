@@ -101,10 +101,10 @@ assert.ok(source.includes('feverSuctionArt.backSoft=softenFeverWhiteAtlas(im)')&
  source.includes('var whiteBreath=.22+.13*'),
  'Bright solid vortex must be partially transparent and change opacity over time');
 assert.ok(source.includes('function feverCatchGatherProgress(fx)')&&
- source.includes('var p=clamp((fx.elapsed-.024)/.066,0,1);')&&
- source.includes('if(fx.elapsed<.024){')&&
+ source.includes('var FEVER_IMPACT_END=.06,FEVER_GATHER_END=.55;')&&
+ source.includes('if(fx.elapsed<FEVER_IMPACT_END){')&&
  source.includes('scale:1,done:false,phase:\'gather\''),
- 'Caught fish must jolt locally then snap at their original scale');
+ 'Caught fish must jolt locally then curve inward at their original scale');
 assert.ok(source.includes('var waveA=.5-.5*Math.cos(t*9.1);')&&
  source.includes('var waveB=.5-.5*Math.cos(t*7.4-1.27);'),
  'Both vortex bitmap layers must breathe smoothly instead of jumping on loop reset');

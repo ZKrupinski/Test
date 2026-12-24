@@ -67,15 +67,14 @@ for(let tier=0;tier<=5;tier++){
    }
    return calls.find(x=>x.image==='vortex').w;
   };
-  // Real 60fps samples: impact on frame 1, visible shrink on frames 2/3,
-  // and complete half-size by 90ms (same instant as the captured fish).
-  const full=measure(1/60),middle=measure(2/60),late=measure(3/60),half=measure(.095);
+  // Shared continuous 550ms contraction, rather than snapping in 3 frames.
+  const full=measure(1/60),middle=measure(.18),late=measure(.36),half=measure(.55);
   assert.ok(Math.abs(full-realRadius*2)<1e-6,
    'Fever must initially show the full gameplay capture radius');
   assert.ok(middle<full&&middle>late&&late>half,
-   'Fever ring must visibly collapse on frames 2 and 3, together with fish');
+   'Fever ring must visibly contract over the pull, together with fish');
   assert.ok(Math.abs(half-realRadius)<1e-6,
-   'Fever ring must finish at HALF the initial diameter by 90ms');
+   'Fever ring must finish at HALF the initial diameter by 550ms');
   // Each active frame draws a changing subset of staggered, independently
   // spawned glass bubbles. They may legitimately be OUTSIDE the VFX ring.
   const expected=realRadius>=180?28:22;
@@ -107,18 +106,18 @@ for(let tier=0;tier<=5;tier++){
    assert.ok(Math.abs(actual.size/baseline.size-realRadius/200)<1e-8,
     'Bubble size must follow actual Fever tier and level radius');
   }
-  // Size shrinks in sync with the same 24-90ms snap as caught fish.
-  const start={...fx,elapsed:.024},end={...fx,elapsed:.095};
+  // Size shrinks in sync with the same 60-550ms pull as caught fish.
+  const start={...fx,elapsed:.06},end={...fx,elapsed:.55};
   let checked=0;
   for(let i=0;i<expected;i++){
-   const early=scene.feverBubblePose(start,.024,i);
-   const late=scene.feverBubblePose(end,.095,i);
+   const early=scene.feverBubblePose(start,.06,i);
+   const late=scene.feverBubblePose(end,.55,i);
    if(early.cycle!==late.cycle)continue;
    assert.ok(Math.abs(late.startSize/early.startSize-.5)<1e-8,
     'Each bubble must shrink to half during the Fever vortex snap');
    checked++;
   }
-  assert.ok(checked>=12,'Need stable bubble samples across the snap');
+  assert.ok(checked>=5,'Need stable bubble samples across the snap');
   const activePoses=Array.from({length:expected},(_,i)=>
    scene.feverBubblePose(fx,.55,i));
   assert.ok(activePoses.some(p=>p.radius>p.visualRadius*.60),

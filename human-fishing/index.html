@@ -6231,16 +6231,25 @@ function feverSuctionAtlasFrame(im,frame,x,y,d,rotation,alpha,lightTarget){
  g.restore();return true;
 }
 // Keep the real catch radius unchanged. The illustrated whirlpool contracts
-// from full size to HALF exactly while the full-size fish snap inward, not
-// 140ms later. One shared easing prevents the visual catch from feeling late.
+// from full size to HALF in sync with the full-size fish's curved pull.
+// The whole 550ms beat fits inside the existing suction phase.
 function feverSnapProgress(fx){
  return feverCatchGatherProgress(fx);
 }
 function feverSnapScale(fx){return 1-.5*feverSnapProgress(fx)}
-// A 24ms impact is followed by a 66ms direct snap into a compact cluster.
+// A 60ms local tackle is followed by a 490ms curved pull with matched
+// endpoint velocities. The whirlpool and fish share this exact easing.
+var FEVER_IMPACT_END=.06,FEVER_GATHER_END=.55;
 function feverCatchGatherProgress(fx){
- var p=clamp((fx.elapsed-.024)/.066,0,1);
- return 1-Math.pow(1-p,4);
+ var p=clamp((fx.elapsed-FEVER_IMPACT_END)/(FEVER_GATHER_END-FEVER_IMPACT_END),0,1);
+ return p*p*p*(10+p*(-15+6*p));
+}
+// Ease into the delivery arc, reaching the original clock at 18% with
+// matching velocity. The existing mouth arrival and resistance timing stay exact.
+function feverThrowProgress(raw){
+ var p=clamp(raw,0,1);
+ if(p>=.18)return p;
+ var k=p/.18;return .18*k*k*(2-k);
 }
 function drawFeverVortex(fx,reel,lightTarget){
  var paint=lightTarget||ctx;
@@ -6254,7 +6263,7 @@ function drawFeverVortex(fx,reel,lightTarget){
  // Preserve the suction timing, size and actual Fever capture radius.
  opacity*=.90*(1-castEasing((t-arrivalAt)/.16));
  if(opacity<=.001)return false;
- var travel=clamp((t-releaseAt)/.72,0,1);
+ var travel=feverThrowProgress((t-releaseAt)/.72);
  var center={x:reel.x,y:reel.y},tilt=reel.tilt*.65;
  if(t>=releaseAt){
   var tip=rodTip(time);
@@ -6665,7 +6674,7 @@ function feverReelState(fx,now){
  var releaseAt=fx.reelStart+.82,arrivalAt=releaseAt+.72;
  if(fx.elapsed>releaseAt&&fx.elapsed<=arrivalAt){
   // The Fever bait itself follows the same mouth trajectory as the fish.
-  var t=clamp((fx.elapsed-releaseAt)/.72,0,1);
+  var t=feverThrowProgress((fx.elapsed-releaseAt)/.72);
   var fly=swallowPoint(tip.x-48,tip.y+12,mouthPos(now),t);
   x=fly.x;y=fly.y;
  }
@@ -6683,7 +6692,7 @@ function feverGripSlot(fx,index){
   extra=n>1?clamp((biggest-1.2)*6,0,8):0,
   radius=[0,18,30,38,46,54,60][n]+ring*50+extra-inward*4,
   angle=-Math.PI+(index%6)*Math.PI*2/n+ring*.30+inward*.27+
-   Math.min(.46,Math.max(0,fx.elapsed-.80)*.34);
+   .46*castEasing((fx.elapsed-.65)/Math.max(.1,fx.reelStart+.82-.65));
  return{x:Math.cos(angle)*radius,y:Math.sin(angle)*radius,
   scale:1};
 }
@@ -6701,37 +6710,42 @@ function feverTossPoint(entity,fx,index,now){
  var offsetX=clamp(fx.x,extent+22,W-extent-22)-fx.x;
  var offsetY=clamp(fx.y,WATER_SURFACE_Y+extent+14,H-extent-14)-fx.y;
  // Independent frantic flails are small enough to preserve empty gaps.
- var struggle=fx.elapsed<releaseAt?1:0,
+ var struggle=1-castEasing((fx.elapsed-(releaseAt-.18))/.18),
   wobbleX=Math.sin(now*21+index*2.47)*(3.3+index%3)*struggle,
-  wobbleY=Math.cos(now*24+index*1.78)*3.2*struggle;
+  wobbleY=Math.cos(now*24+index*1.78)*3.2*struggle,
+  heldRotation=Math.sin(now*24+index*2.3)*.16*struggle,
+  facing=entity.vx>=0?1:-1;
  var hold={x:reel.x+offsetX+slot.x+wobbleX,
   y:reel.y+offsetY+slot.y+wobbleY};
  // Catch impact belongs to each fish, not an extra camera shake.
- if(fx.elapsed<.024){
-  var impact=clamp(fx.elapsed/.024,0,1),fall=1-impact,
-   seed=index*1.73,amp=7*fall;
-  return{x:entity.x+Math.sin(fx.elapsed*240+seed)*amp,
-   y:entity.y+Math.cos(fx.elapsed*270+seed)*amp*.55,
-   rotation:Math.sin(fx.elapsed*220+seed)*.13*fall,
-   facing:entity.vx>=0?1:-1,scale:1,done:false,phase:'impact',attached:true};
+ if(fx.elapsed<FEVER_IMPACT_END){
+  // Zero at both endpoints: no initial teleport, no jump into suction.
+  var impact=clamp(fx.elapsed/FEVER_IMPACT_END,0,1),
+   envelope=Math.sin(Math.PI*impact),seed=index*1.73,amp=5*envelope*envelope;
+  return{x:entity.x+Math.sin(fx.elapsed*160+seed)*amp,
+   y:entity.y+Math.cos(fx.elapsed*180+seed)*amp*.55,
+   rotation:Math.sin(fx.elapsed*155+seed)*.10*envelope*envelope,
+   facing:facing,scale:1,done:false,phase:'impact',attached:true};
  }
  var q=feverCatchGatherProgress(fx);
- if(fx.elapsed<.09){
-  // A short direct snap replaces the slow full orbit; all fish pull together.
+ if(fx.elapsed<FEVER_GATHER_END){
+  // All catches spiral inward in their original clockwise order. The
+  // sin envelope gives a shallow curved route that vanishes at both ends.
   var dx=hold.x-entity.x,dy=hold.y-entity.y,length=Math.max(1,Math.hypot(dx,dy)),
-   bend=0,
+   bend=Math.sin(Math.PI*q)*Math.min(36,length*.14),
    x=mix(entity.x,hold.x,q)-dy/length*bend,
    y=mix(entity.y,hold.y,q)+dx/length*bend;
-  return{x:x,y:y,rotation:clamp(Math.atan2(dy,Math.max(1,Math.abs(dx)))*.2,-.28,.28)*(1-q),
-   facing:dx>=0?1:-1,scale:1,done:false,phase:'gather',attached:true};
+  return{x:x,y:y,rotation:heldRotation*q+
+   clamp(Math.atan2(dy,Math.max(1,Math.abs(dx)))*.28,-.34,.34)*Math.sin(Math.PI*q),
+   facing:facing,scale:1,done:false,phase:'gather',attached:true};
  }
 
  if(fx.elapsed<releaseAt)return{x:hold.x,y:hold.y,
-  rotation:Math.sin(now*24+index*2.3)*.16,
+  rotation:heldRotation,facing:facing,
   scale:1,done:false,phase:'held',attached:true};
  var launch=feverReelState(Object.assign({},fx,{elapsed:releaseAt}),now);
  var sx=launch.x+offsetX+slot.x,sy=launch.y+offsetY+slot.y,
-  mouth=mouthPos(now),t=clamp((fx.elapsed-releaseAt)/.72,0,1),inv=1-t;
+  mouth=mouthPos(now),t=feverThrowProgress((fx.elapsed-releaseAt)/.72),inv=1-t;
  var cx=(sx+mouth.x)*.5,cy=Math.min(sy,mouth.y)-50-index%3*14;
  if(entity.willEscape){
   // Follow the exact same delivery parabola all the way to the main
@@ -6757,7 +6771,7 @@ function feverTossPoint(entity,fx,index,now){
  }
  return{x:inv*inv*sx+2*inv*t*cx+t*t*mouth.x,
   y:inv*inv*sy+2*inv*t*cy+t*t*mouth.y,
-  rotation:Math.sin(Math.PI*t)*.22,
+  rotation:Math.sin(Math.PI*t)*.22,facing:facing,
   // Only successful mouth-swallow can reduce bitmap size, never suction,
   // lift, or resisted rare-fish travel back toward the water.
   scale:entity.willEscape?1:
@@ -6802,7 +6816,7 @@ function drawFeverTossCreature(entity,fx,index,now,layer){
   humanIcon({id:entity.id,x:0,y:0,phase:entity.phase||0,size:entity.size||1,vx:pose.facing||entity.vx||1,spriteAction:pose.phase==='escape'?'taunt':'resist'},now);
  }else{
   drawFish({sp:entity.sp,x:0,y:0,
-    vx:pose.phase==='escape'?pose.facing*180:pose.phase==='gather'?(pose.facing||1)*120:entity.vx||1,
+    vx:pose.phase==='escape'?pose.facing*180:(pose.facing||1)*Math.max(45,Math.abs(entity.vx||1)),
     size:entity.size||1.3,phase:entity.phase||0,
     spriteAction:pose.phase==='escape'?'flee':
       pose.phase==='throw'?'slip':'last_resist',

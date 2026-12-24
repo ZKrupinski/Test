@@ -6,7 +6,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const boot=fs.readFileSync(__dirname+'/boot.js','utf8');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 new vm.Script(boot);
-assert.match(html,/sceneGuard\(function\(\)\{zone=selectedZone;save.zone=zone;persist\(\);buildFish\(\);setMode\('fish'\)\},'stage'\)/);
+assert.match(html,/sceneGuard\(function\(\)\{if\(zone!==selectedZone\)resetFeverForStage\(\);zone=selectedZone;save.zone=zone;persist\(\);buildFish\(\);setMode\('fish'\)\},'stage'\)/);
 assert.match(html,/window.HumanFishingBoot.guard\(callback,loadingKind\)/);
 assert.match(boot,/var STAGE_LOADING_MIN_MS=2500/);
 assert.match(boot,/menuMinimumVisibleMs=loadingKind==='stage'\?STAGE_LOADING_MIN_MS:550/);

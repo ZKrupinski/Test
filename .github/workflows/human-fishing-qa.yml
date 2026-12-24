@@ -37,6 +37,8 @@ jobs:
           NODE
       - name: Verify Octofever, direct PC lure, touch input and stage reset
         run: node human-fishing/tests/fever-input.test.cjs
+      - name: Verify Octofever motion continuity and unchanged capture arrival
+        run: node human-fishing/qa-fever-motion.cjs
       - name: Validate approved human baby sprite PNG hashes and renderer
         run: node human-fishing/qa-human-sprites.cjs
       - name: Verify 17 new boy swimmers +12% world-only scale and unchanged original characters
