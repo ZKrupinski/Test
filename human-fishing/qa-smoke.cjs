@@ -1237,7 +1237,7 @@ assert.match(script,/vibration:hook\.kind==='fish'/,'Flying hooked fish must kee
 assert.match(script,/vibrationPulse\('swallow'\)/,'Successful mouth swallowing must trigger impact');
 assert.match(script,/vibrationPulse\('escape'\)/,'Failed catches must rebound visibly');
 assert.match(script,/vibrationPulse\('fever'\)/,'Fever catches must vibrate');
-assert.match(script,/ctx\.translate\([^\n]*cameraVibration\.x[^\n]*cameraVibration\.y\)/,'Camera shake must move the entire fishing scene');
+assert.match(script,/ctx\.translate\(cameraVibration\.tx,cameraVibration\.ty\);\s*ctx\.scale\(cameraVibration\.scale,cameraVibration\.scale\)/,'Camera shake must move the entire fishing scene');
 
 // Aquarium regression: exhibit random OWNED species, leave the view, refill
 // by an equal count, and start fishing with the very same on-screen fish.

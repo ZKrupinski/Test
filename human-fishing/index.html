@@ -5949,7 +5949,8 @@ release=function(){
  var danglingTip=danglingBaitPosition(time);
  var lureAtRelease={x:danglingTip.x,y:danglingTip.y};
  oldReleaseForDifficulty();
- if(!hook){perfectFeverRun.clean=false;vibrationPulse('miss');}
+ if(!hook)perfectFeverRun.clean=false;
+ if(!hook)vibrationPulse('miss');
  if(hook){
   if(hook.kind==='fish'){
    var mouthRig=makeMouthHookRig(hook.obj,time,lureAtRelease);
