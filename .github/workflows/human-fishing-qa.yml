@@ -35,6 +35,8 @@ jobs:
           }
           console.log('PASS: JavaScript parses, all 240 fish are present, gameplay handlers exist.');
           NODE
+      - name: Validate octopus growth skill unlocks, progression, effects and saved stats
+        run: node human-fishing/qa-octo-evolution.cjs
       - name: Verify Octofever, direct PC lure, touch input and stage reset
         run: node human-fishing/tests/fever-input.test.cjs
       - name: Verify Octofever motion continuity and unchanged capture arrival

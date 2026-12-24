@@ -36,7 +36,10 @@ window.__sceneQA={state:()=>({time,view,zone}),introRig:()=>({
   }
   return{tier,anchorChanges,bodyChanges,w:a.width,h:a.height};
  })
-}),own:()=>{save.owned.F001=2;save.owned.F021=1;save.owned.F201=1;},
+}),evolutionSeed:(unlocked)=>{save.coins=3000;save.up=[2,1,3];save.catches=unlocked?80:0;
+ save.evolution=undefined;save.fever.activations=unlocked?5:0;save.owned={};
+ if(unlocked)species.slice(0,12).forEach(sp=>save.owned[sp.id]=1);
+ persist();updateStats();},evolution:()=>({coins:save.coins,legacy:save.up,levels:evolutionState().levels,equipped:evolutionState().equipped}),own:()=>{save.owned.F001=2;save.owned.F021=1;save.owned.F201=1;},
 exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
  fish:aquariumFishActors.map(a=>({id:a.sp&&a.sp.id,x:a.x,y:a.y,speed:a.speed})),
  humans:aquariumHumanActors.map(h=>({id:h.id,slot:h.aquariumSlot,
@@ -166,6 +169,43 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>document.querySelector('.wrap').style.transform.includes('rotate(0deg)'));await page.click('#navBook');await ready();
   assert.equal(await page.locator('img[src]').evaluateAll(ims=>ims.every(im=>im.complete&&im.naturalWidth>0)),true);
+  // Growth panel must fit the actual fixed game area, with independent locked,
+  // trained and equipped states, and retain legacy save stats.
+  const growthLayout=async()=>{
+   await page.click('#navGrow');await ready();
+   await page.locator('#octoEvolution img').evaluate(im=>im.decode());
+   await page.waitForFunction(()=>document.querySelectorAll('#octoEvolution .evo-node').length===8);
+   const layout=await page.evaluate(async()=>{
+    const icon=new Image();icon.src='./assets/octopus/ui/evolution-icons.webp?v=1';await icon.decode();
+    const p=document.querySelector('#panel'),b=document.querySelector('#panelBody'),r=p.getBoundingClientRect(),nodes=[...document.querySelectorAll('.evo-node,.evo-details,.evo-topline')];
+    return{scroll:p.scrollHeight-p.clientHeight,bodyScroll:b.scrollHeight-b.clientHeight,atlas:[icon.naturalWidth,icon.naturalHeight],allInside:nodes.every(n=>{const q=n.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1&&q.top>=r.top-1&&q.bottom<=r.bottom+1}),hero:document.querySelector('.evo-hero img').naturalWidth};
+   });
+   assert.ok(layout.scroll<=1&&layout.bodyScroll<=1&&layout.allInside,'Growth must not scroll/clip: '+JSON.stringify(layout));
+   assert.deepEqual(layout.atlas,[1024,512]);assert.equal(layout.hero,314);
+   assert.equal(await page.locator('#feverHud').isVisible(),false);
+  };
+  await page.evaluate(()=>window.__sceneQA.evolutionSeed(false));await growthLayout();
+  assert.equal(await page.locator('.evo-node.locked').count(),5);
+  await page.click('[data-evo-node="3"]');
+  assert.equal(await page.locator('[data-evo-buy="3"]').isDisabled(),true);
+  await page.evaluate(()=>window.__sceneQA.evolutionSeed(true));
+  await page.setViewportSize({width:1536,height:864});await growthLayout();
+  assert.equal(await page.locator('.evo-node.locked').count(),0);
+  for(const i of [3,4,5]){await page.click('.evo-node[data-evo-node="'+i+'"]');await page.click('[data-evo-buy="'+i+'"]');}
+  let g=await page.evaluate(()=>window.__sceneQA.evolution());
+  assert.deepEqual(g.legacy,[2,1,3]);assert.deepEqual(g.levels,[1,1,1,0,0]);assert.deepEqual(g.equipped,['ink','grip']);assert.equal(g.coins,2460);
+  assert.equal(await page.locator('[data-evo-equip="5"]').isDisabled(),true);
+  await page.click('.evo-node[data-evo-node="3"]');await page.click('[data-evo-equip="3"]');
+  await page.click('.evo-node[data-evo-node="5"]');await page.click('[data-evo-equip="5"]');
+  await page.click('.evo-node[data-evo-node="0"]');await page.click('[data-evo-buy="0"]');
+  g=await page.evaluate(()=>window.__sceneQA.evolution());
+  assert.deepEqual(g.legacy,[3,1,3]);assert.deepEqual(g.equipped,['grip','dance']);assert.equal(g.coins,2240);
+  await page.setViewportSize({width:844,height:390});await growthLayout();
+  await page.setViewportSize({width:390,height:844});await growthLayout();
+  assert.deepEqual(await page.evaluate(()=>window.__sceneQA.evolution()),g);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('humanFishingAlpha01')).evolution.equipped),['grip','dance']);
+  console.log('PASS growth: 8 PNG-derived bitmap icons, 5 gates, 2 equipped, upgrade spend, old levels, three aspect viewports without scroll');
+  await page.click('#closePanel');await ready();
   assert.deepEqual(errors,[]);
   console.log('PASS browser: delayed stage holds simulation/input, automatic 503 recovery with hidden button, all thumbnails ready, aquarium/gear, 12 habitats, portrait layout');
  }finally{await browser.close();server.close();}
