@@ -489,7 +489,7 @@ header .brand{display:none!important}header{justify-content:flex-end}
 <script src="./title-screen.js?v=20261112-now-loading1"></script>
 <script src="./menu-loading.js?v=20261203-stage-discovery1"></script>
 <script src="./water-fx.js?v=20261111-waterfx-current-waterline-opacity-v8"></script>
-<script src="./fx-shader.js?v=20261224-fx-upload-v2"></script>
+<script src="./fx-shader.js?v=20261224-camera-v3"></script>
 <script src="./assets/fish/ready.js?v=20261106-fish304"></script>
 <script src="./assets/special-creatures/ready.js?v=20261108-direct17"></script>
 <script src="./fish-bitmap-catalog.js?v=20261109-scene-gate1"></script>
@@ -2513,7 +2513,8 @@ function startCast(){
 function castEasing(p){p=clamp(p,0,1);return p*p*(3-2*p)}
 function castMotion(dt){
  if(!cast.active||view!=='fish')return;
- cast.elapsed+=dt;
+ var beforeCast=cast.elapsed;cast.elapsed+=dt;
+ if(beforeCast<.26&&cast.elapsed>=.26)vibrationPulse('cast');
  var u=cast.elapsed,tip=rodTip(time),impact=cast.impactAt,
   surface=WATER_SURFACE_Y+3;
  var ready=readyBaitPosition(time);
@@ -2598,7 +2599,7 @@ function onBaitPointerDown(e){
  if(view==='tank'){aquariumTapFish(e);return;}
  if(e.pointerType==='mouse'){
   if(e.button!==0)return;
-  if(aimMouseDirect(e)){mouseDirect.pressed=true;e.preventDefault();}
+  if(aimMouseDirect(e)){mouseDirect.pressed=true;vibrationPulse('grab');e.preventDefault();}
   return;
  }
  if(joystick.id==='mouse-direct')hideVirtualJoystick();
@@ -2616,7 +2617,7 @@ function onBaitPointerDown(e){
  stopCatchShowcase();
  if(cast.sinkActive)cast.sinkActive=false;
  joystick.active=true;joystick.id=e.pointerId;joystick.x=p.x;joystick.y=p.y;
- playFoley('lureGrab',.8);
+ playFoley('lureGrab',.8);vibrationPulse('grab');
  joystick.dx=0;joystick.dy=0;joystick.engaged=false;joystick.traveled=0;
  var centerX=clamp(p.x,76,W-76),centerY=clamp(p.y,76,H-76);
  var stick=$('virtualJoystick'),knob=$('virtualKnob');
@@ -3450,18 +3451,24 @@ function drawBob(){
 // Alpha 2.2 — separately decaying camera, octopus and lure vibration layers.
 // The web Vibration API has no amplitude control: longer or shorter pulses
 // express strong impacts, gentle confirmations and fading resistance.
-var vibrations={screen:[],octo:[],lure:[],lastBrush:-5,lastWeakspot:-5,lastSwallow:-5};
+var vibrations={screen:[],octo:[],lure:[],lastBrush:-5,lastWeakspot:-5,lastSwallow:-5,zoomAt:-10,serial:0};
 var vibrationPresets={
- // Very short body brush versus unmistakably long mouth-weakspot contact.
- brush:{screen:.08,octo:0,lure:.70,duration:.065},
- weakspot:{screen:.24,octo:0,lure:3.25,duration:.235},
- bite:{screen:2.0,octo:1.0,lure:2.8,duration:.20},
- pull:{screen:.55,octo:.65,lure:0,duration:.12},
- swallow:{screen:3.7,octo:4.5,lure:0,duration:.29},
- escape:{screen:4.7,octo:5.7,lure:2.0,duration:.36},
- counter:{screen:5.6,octo:6.4,lure:0,duration:.40},
- fever:{screen:3.0,octo:2.8,lure:3.4,duration:.27},
- splash:{screen:.95,octo:.28,lure:3.1,duration:.24}
+ // Pixels in the fixed 1280x720 world; 75–160 ms, not sustained displacement.
+ brush:{screen:.25,octo:0,lure:.75,duration:.085},
+ weakspot:{screen:1.45,octo:0,lure:2.5,duration:.115},
+ bite:{screen:5.6,octo:2.4,lure:3.2,duration:.16,zoom:true},
+ pull:{screen:1.9,octo:1.2,lure:.8,duration:.105},
+ swallow:{screen:4.1,octo:4.5,lure:0,duration:.145},
+ escape:{screen:4.4,octo:4.1,lure:2.0,duration:.15},
+ counter:{screen:5.2,octo:4.8,lure:0,duration:.16},
+ fever:{screen:4.4,octo:2.8,lure:3.4,duration:.15},
+ splash:{screen:2.2,octo:.6,lure:2.4,duration:.12},
+ // Visual-only accents: never restart or overlap an existing sound/haptic.
+ cast:{screen:1.35,octo:.9,lure:0,duration:.09},
+ grab:{screen:.8,octo:0,lure:0,duration:.08},
+ miss:{screen:1.6,octo:.65,lure:1.3,duration:.10},
+ reel:{screen:1.25,octo:.7,lure:0,duration:.085},
+ feverPull:{screen:2.0,octo:1.1,lure:.8,duration:.11}
 };
 var deviceHapticPatterns={
  brush:[7],weakspot:[91,24,61],bite:[92,25,48],
@@ -3494,38 +3501,67 @@ function updateReelHaptics(h,progress){
  // Protect the intense initial bite; pulse during lift with a fading rhythm.
  if(p<.075||time-deviceHaptics.lastReel<.13+.065*p)return;
  deviceHaptics.lastReel=time;
+ vibrationPulse('reel');
  playFoley('reel',.60);
  deviceVibrate(Math.round(40-29*Math.pow(p,.85)),deviceHapticPriority.pull,'pull');
 }
 function vibrationPulse(kind){
- var p=vibrationPresets[kind];if(!p)return false;
+ var p=vibrationPresets[kind];if(!p||view!=='fish')return false;
  if(kind==='brush'&&time-vibrations.lastBrush<.18)return false;
  if(kind==='weakspot'&&time-vibrations.lastWeakspot<.26)return false;
  if(kind==='swallow'&&time-vibrations.lastSwallow<.15)return false;
  if(kind==='brush')vibrations.lastBrush=time;
  if(kind==='weakspot')vibrations.lastWeakspot=time;
  if(kind==='swallow')vibrations.lastSwallow=time;
+ if(p.zoom)vibrations.zoomAt=time;
+ var phase=(vibrations.serial++%2)*Math.PI;
  for(var k of ['screen','octo','lure']){
   if(!p[k])continue;
   var items=vibrations[k];if(items.length>=5)items.shift();
-  items.push({start:time,duration:p.duration,power:p[k],phase:Math.random()*Math.PI*2});
+  items.push({start:time,duration:p.duration,power:p[k],phase:phase});
  }
  if(deviceHapticPatterns[kind])deviceVibrate(deviceHapticPatterns[kind],deviceHapticPriority[kind],kind);
  var foleyKind={brush:'brush',weakspot:'weakspot',bite:'bite',pull:'rodPump',swallow:'swallow',escape:'escape',counter:'counter',fever:'fever',splash:'splash'}[kind];
  if(foleyKind)playFoley(foleyKind);
  return true;
 }
+// Use actual seconds, not normalized duration as a frequency multiplier.
+// At 60fps each axis resolves multiple small alternating displacements.
 function vibrationOffset(layer){
- var items=vibrations[layer],x=0,y=0;
+ var items=vibrations[layer],x=0,y=0,bound=0;
  for(var i=items.length-1;i>=0;i--){
-  var q=items[i],t=(time-q.start)/q.duration;
+  var q=items[i],age=time-q.start,t=age/q.duration;
   if(t>=1){items.splice(i,1);continue}
-  var fade=Math.pow(1-clamp(t,0,1),1.45),amplitude=q.power*fade;
-  x+=Math.sin(t*76+q.phase)*amplitude;
-  y+=Math.cos(t*99+q.phase)*amplitude*.65;
+  // Smooth entry/exit with no offset discontinuity and a fast decay.
+  var fade=castEasing(age/.018)*Math.pow(1-clamp(t,0,1),1.25),amplitude=q.power*fade;
+  bound+=amplitude;
+  x+=Math.sin(age*Math.PI*2*13+q.phase)*amplitude;
+  y+=Math.sin(age*Math.PI*2*17+q.phase)*amplitude*.72;
  }
- var limit=layer==='screen'?6:layer==='octo'?8:4;
- return{x:clamp(x,-limit,limit),y:clamp(y,-limit,limit)};
+ var limit=layer==='screen'?5.6:layer==='octo'?6:3.5;
+ return{x:clamp(x,-limit,limit),y:clamp(y,-limit,limit),bound:Math.min(bound,limit)};
+}
+function clearFishingCamera(){
+ for(var k of ['screen','octo','lure'])vibrations[k].length=0;
+ vibrations.zoomAt=-10;
+}
+var fishingMotionPreference=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
+function fishingCamera(){
+ if(view!=='fish'||introEntrance.active||$('panel').classList.contains('open')){
+  clearFishingCamera();return{scale:1,tx:0,ty:0};
+ }
+ var hit=vibrationOffset('screen');
+ if(fishingMotionPreference&&fishingMotionPreference.matches)
+  return{scale:1,tx:0,ty:0};
+ var age=time-vibrations.zoomAt;
+ // A deliberate catch-only punch: 65ms push, 35ms hold, 170ms release.
+ var zoom=.05*castEasing(age/.065)*(1-castEasing((age-.10)/.17));
+ var pad=hit.bound/Math.min(W/2,H/2);
+ // Centered, smoothly decaying edge coverage for shake; zoom is anchored on
+ // the protagonist above the water. Both world and light pass use this matrix.
+ var focus=mouthPos(time);
+ return{scale:1+pad+zoom,tx:hit.x-W/2*pad-focus.x*zoom,
+  ty:hit.y-H/2*pad-focus.y*zoom};
 }
 function checkBaitBrush(){
  if(view!=='fish'||cast.active||hook||feverFx||escapeFx||catchFx||lureRecovery.active)return;
@@ -3809,11 +3845,9 @@ function tick(stamp){
  updateCatchShowcaseAudio();
  ctx.clearRect(0,0,W,H);
  if(view==='fish')advanceIntroEntrance(dt);
- var cameraVibration=vibrationOffset('screen');ctx.save();
- if(cameraVibration.x||cameraVibration.y){
-  ctx.translate(W/2,H/2);ctx.scale(1.016,1.016);
-  ctx.translate(-W/2+cameraVibration.x,-H/2+cameraVibration.y);
- }
+ var cameraVibration=fishingCamera();ctx.save();
+ ctx.translate(cameraVibration.tx,cameraVibration.ty);
+ ctx.scale(cameraVibration.scale,cameraVibration.scale);
  // Separate FX source buffer keeps EXACTLY the world camera transform.
  if(fxShader)fxShader.beginFrame(cameraVibration);
  if(view==='tank')drawingTank(time);
@@ -3840,7 +3874,7 @@ function tick(stamp){
        feverFx.elapsed<feverFx.reelStart+.82){
      var pumpStep=Math.min(2,Math.floor((feverFx.elapsed-feverFx.reelStart)/(.82/3)));
      if(pumpStep!==feverFx.lastPumpSoundStep){
-      feverFx.lastPumpSoundStep=pumpStep;playFoley('rodPump',.84);
+      feverFx.lastPumpSoundStep=pumpStep;playFoley('rodPump',.84);vibrationPulse('feverPull');
      }
     }
     var currentReel=feverReelState(feverFx,time);
@@ -5915,7 +5949,7 @@ release=function(){
  var danglingTip=danglingBaitPosition(time);
  var lureAtRelease={x:danglingTip.x,y:danglingTip.y};
  oldReleaseForDifficulty();
- if(!hook)perfectFeverRun.clean=false;
+ if(!hook){perfectFeverRun.clean=false;vibrationPulse('miss');}
  if(hook){
   if(hook.kind==='fish'){
    var mouthRig=makeMouthHookRig(hook.obj,time,lureAtRelease);
@@ -6635,6 +6669,7 @@ function activateOctoFever(){
  perfectFeverRun.clean=true;perfectFeverRun.successfulCasts=0;
  save.fever.ready=false;save.fever.count=0;save.fever.activations++;
  persist();updateStats();updateFeverHud();vibrationPulse('fever');
+ if(targets.length)vibrations.zoomAt=time;
  spawnParticles(center.x,center.y,52,'gold');ripple(center.x,center.y);
  var swallowSpacing=0, suctionEnd=1.05;
  feverFx={

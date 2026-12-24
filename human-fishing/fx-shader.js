@@ -5,7 +5,7 @@
  */
 (function(root){
  'use strict';
- var VERSION='20261224-fx-upload-v2';
+ var VERSION='20261224-camera-v3';
  var VERT='#version 300 es\n'+
   'in vec2 a_position;out vec2 v_uv;void main(){v_uv=(a_position+1.0)*0.5;gl_Position=vec4(a_position,0.0,1.0);}';
  var BRIGHT='#version 300 es\nprecision highp float;\n'+
@@ -99,9 +99,9 @@
    painter.setTransform(sw/width,0,0,sh/height,0,0);
    painter.globalCompositeOperation='source-over';painter.globalAlpha=1;
    painter.clearRect(0,0,width,height);
-   if(camera&&(camera.x||camera.y)){
-    painter.translate(width*.5,height*.5);painter.scale(1.016,1.016);
-    painter.translate(-width*.5+camera.x,-height*.5+camera.y);
+   if(camera){
+    painter.translate(camera.tx||0,camera.ty||0);
+    painter.scale(camera.scale||1,camera.scale||1);
    }
    return true;
   }

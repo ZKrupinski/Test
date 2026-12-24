@@ -17,7 +17,7 @@ const {chromium}=require('playwright');
    const shader=window.HumanFishingFXShader.create({
     width:W,height:H,addStrength:.30,bloomStrength:.35,radius:10});
    if(!shader.available)return {gpu:false,fallthrough:!shader.composite(ctx)};
-   shader.beginFrame({x:0,y:0});
+   shader.beginFrame({scale:1,tx:0,ty:0});
    const paint=shader.context;
    paint.fillStyle='rgba(255,240,170,0.95)';
    paint.fillRect(620,330,42,42);
@@ -38,21 +38,30 @@ const {chromium}=require('playwright');
    waveCtx.fillStyle='#82cbc6';waveCtx.fillRect(520,292,140,18);
    const waveBefore=waveCtx.getImageData(550,300,1,1).data[1];
    const waveHaloBefore=waveCtx.getImageData(550,285,1,1).data[1];
-   shader.beginFrame({x:0,y:0});
+   shader.beginFrame({scale:1,tx:0,ty:0});
    shader.context.fillStyle='#82cbc6';
    shader.context.fillRect(520,292,140,18);
    const waveComposite=shader.composite(waveCtx);
    const waveAfter=waveCtx.getImageData(550,300,1,1).data[1];
    const waveHaloAfter=waveCtx.getImageData(550,285,1,1).data[1];
+   // Scene and light mask must share the exact camera matrix at any resolution.
+   const camera={scale:1.054,tx:-28,ty:-11};
+   shader.beginFrame(camera);
+   const matrix=shader.context.getTransform(),source=shader.sourceSize;
+   const cameraAligned=Math.abs(matrix.a-camera.scale*source[0]/W)<1e-6&&
+    Math.abs(matrix.d-camera.scale*source[1]/H)<1e-6&&
+    Math.abs(matrix.e-camera.tx*source[0]/W)<1e-6&&
+    Math.abs(matrix.f-camera.ty*source[1]/H)<1e-6;
    const scaled=window.HumanFishingFXShader.create({
     width:W,height:H,addStrength:.30,bloomStrength:.35,radius:10,lowPower:true});
-   return {gpu:true,blended,peakBefore,peakAfter,haloBefore,haloAfter,
+   return {gpu:true,cameraAligned,blended,peakBefore,peakAfter,haloBefore,haloAfter,
     waveComposite,waveBefore,waveAfter,waveHaloBefore,waveHaloAfter,
     lowPower:scaled.lowPower,lowScale:scaled.scale,
     outputW:scaled.outputSize[0],outputH:scaled.outputSize[1],
     settings:shader.settings};
   });
   if(outcome.gpu){
+   assert.equal(outcome.cameraAligned,true,'The GPU glow must match the world camera transform');
    assert.equal(outcome.blended,true,'Actual WebGL2 composite must render');
    // ADD may saturate a nearly white source, so verify halo AND core.
    assert.ok(outcome.peakAfter>=outcome.peakBefore,'ADD cannot darken illuminated sprite');

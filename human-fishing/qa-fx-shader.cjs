@@ -4,7 +4,7 @@ const root=__dirname;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const fx=fs.readFileSync(path.join(root,'fx-shader.js'),'utf8');
 new vm.Script(fx);
-assert.ok(html.includes('<script src="./fx-shader.js?v=20261224-fx-upload-v2"></script>'),'Standalone FX module not included');
+assert.ok(html.includes('<script src="./fx-shader.js?v=20261224-camera-v3"></script>'),'Standalone FX module not included');
 assert.ok(html.indexOf('<script src="./fx-shader.js')<html.indexOf('<script>'),'FX module must initialize before the game script');
 assert.match(fx,/#version 300 es/,'WebGL2-only GLSL programs required');
 assert.match(fx,/getContext\('webgl2'/,'Real independent WebGL2 context required');
@@ -42,7 +42,7 @@ const sandbox={window:{},navigator:{hardwareConcurrency:2,deviceMemory:2,userAge
  matchMedia:()=>({matches:true}),document:{createElement:surface},Math};
 vm.runInNewContext(fx,sandbox,{filename:'fx-shader.js'});
 const api=sandbox.window.HumanFishingFXShader;
-assert.equal(api.version,'20261224-fx-upload-v2');
+assert.equal(api.version,'20261224-camera-v3');
 const fallback=api.create({width:1280,height:720,addStrength:.30,bloomStrength:.35,radius:10});
 assert.equal(fallback.available,false,'WebGL2 absent must not claim shader enabled');
 assert.equal(fallback.context,null,'No shader buffer should be sent to world when GPU is unavailable');
