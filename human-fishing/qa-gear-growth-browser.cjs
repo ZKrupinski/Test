@@ -5,11 +5,11 @@ const bridge=`
 var gearQaDraws=[],gearQaTarget=null,gearQaResult=null,gearQaOriginalSuccess=success;
 // Save exact completed production canvas frames during the existing real
 // net/payout/Fever effects. Test only; no pausing or drawing any extra art.
-var gearQaFrames={},gearQaOriginalTick=tick,gearQaNetStates={},gearQaPitchActors=[],gearQaPitchMode='';
+var gearQaFrames={},gearQaOriginalTick=tick,gearQaNetStates={},gearQaPitchActors=[],gearQaPitchMode='',gearQaRoll=0;
 var qaPerch=window.drawOctopusSidekicks,qaDiver=window.octoSidekicksDrawNet,qaFishDraw=drawFishOnContext;
 var qaPerchCount=0,qaDiverCount=0,qaNetFishCount=0,qaFishMeta=null,qaWaterEvents=[];
 var qaWaterEmit=waterFx&&waterFx.emit;
-if(qaWaterEmit)waterFx.emit=function(...a){if(a[5]&&a[5].channel==='helperNet')qaWaterEvents.push({args:a,helper:netCatchFx&&netCatchFx.helperId,actor:netCatchFx&&netCatchFx.actor.ecoId});return qaWaterEmit(...a)};
+if(qaWaterEmit)waterFx.emit=function(...a){if(a[5]&&a[5].channel==='helperNet')qaWaterEvents.push({args:a,helper:netCatchFx&&netCatchFx.helperId,actor:netCatchFx&&netCatchFx.attemptId});return qaWaterEmit(...a)};
 window.drawOctopusSidekicks=function(...a){qaPerchCount++;return qaPerch(...a)};
 window.octoSidekicksDrawNet=function(...a){qaDiverCount++;return qaDiver(...a)};
 drawFishOnContext=function(g,a,...rest){if(netCatchFx&&a===netCatchFx.actor){qaNetFishCount++;qaFishMeta={id:a.sp.id,action:a.spriteAction,flail:a._hfFlailWeight,rate:a._hfFlailRate,warp:a._hfWarpBoost}}return qaFishDraw(g,a,...rest)};
@@ -20,14 +20,15 @@ tick=function(stamp){
   var fx=netCatchFx,age=time-fx.start,p=netCatchPose(fx,age),phase=
    age>=.04&&age<.10?'anticipate':age>=.48&&age<.62?'dive':
    age>=.96&&age<1.03?'windup':age>=1.17&&age<1.29?'scoop':
-   age>=1.46&&age<1.53?'capture':age>=1.58&&age<1.65?'thrash':
-   age>=2.00&&age<2.16?'return':age>=2.40&&age<2.46?'deliver':
-   age>=2.60&&age<2.66?'swallow':age>=2.92&&age<3.06?'retreat':'';
+   age>=1.46&&age<1.53?(fx.failed?'miss':'capture'):age>=1.58&&age<1.65?(fx.failed?'empty-sweep':'thrash'):
+   age>=2.00&&age<2.16?(fx.failed?'homeward':'return'):fx.failed&&age>=2.51&&age<2.63?'stow':!fx.failed&&age>=2.40&&age<2.46?'deliver':
+   !fx.failed&&age>=2.60&&age<2.66?'swallow':!fx.failed&&age>=2.92&&age<3.06?'retreat':'';
   var record=function(phase){
-   var key='net-'+fx.helperId+'-'+phase;
+   var key=(fx.failed?'net-miss-':'net-')+fx.helperId+'-'+phase;
    if(!gearQaFrames[key]){
     gearQaFrames[key]=canvas.toDataURL('image/png');
-    gearQaNetStates[key]={actor:fx.actor.ecoId,species:fx.actor.sp.id,side:fx.side,netId:fx.id,origin:[fx.x,fx.y],pose:p,
+    gearQaNetStates[key]={actor:fx.actor&&fx.actor.ecoId,attemptId:fx.attemptId,species:fx.actor&&fx.actor.sp.id,failed:fx.failed,
+      side:fx.side,netId:fx.id,origin:[fx.x,fx.y],pose:p,
       exact:netCatchPose(fx,NET_CONTACT),mouth:mouthPos(time),
       perch:qaPerchCount,diver:qaDiverCount,fishDraw:qaNetFishCount,fishMotion:qaFishMeta,friend:window.octoSidekicksInfo()[0],
       entryX:fx.entryX,exitX:fx.exitX,normalCast:!!(cast.active||cast.sinkActive||lureRecovery.active)};
@@ -60,10 +61,10 @@ ctx.drawImage=function(im,...args){
 };
 success=function(){
  if(!gearQaTarget)return gearQaOriginalSuccess();
- var rng=Math.random;Math.random=()=>0;
+ var rng=Math.random;Math.random=()=>gearQaRoll;
  try{gearQaOriginalSuccess();gearQaResult={
   caught:save.catches,coins:save.coins,owned:{...save.owned},human:{...save.human},
-  actors:fish.map(f=>f.ecoId),net:!!netCatchFx,
+  actors:fish.map(f=>f.ecoId),net:!!netCatchFx,netFailed:!!(netCatchFx&&netCatchFx.failed),
   cards:Array.from($('catchShowcase').querySelectorAll('.catch-card')).map(n=>n.textContent)
  };}finally{Math.random=rng;gearQaTarget=null;}
 };
@@ -80,9 +81,10 @@ function gearQaFish(sp,x,y){var f=makeWildFish(sp,x,y,1,false,0);f.x=x;f.y=y;f.v
 function gearQaEligible(){return species.filter(sp=>sp.habitat===zone&&!sp.archivedVisualDuplicate&&!sp.specialCreature&&
  ['COMMON','NORMAL','UNCOMMON'].includes(sp.rarity)&&['SMALL','MEDIUM'].includes(fishVisualProfile(sp).category));}
 function gearQaCatch(kind){
- gearQaPrepare();if(kind==='net-base'){save.gearEquipped.helper='crab';save.gearOwned.net.push('armored');save.gearEquipped.net='armored';save.gearLevels.net.armored=10;window.octoSidekicksSelect('crab',time);persist()}
+ gearQaPrepare();gearQaRoll=kind.startsWith('net-miss')?.9999:0;
+ if(kind==='net-base'||kind==='net-miss-base'){save.gearEquipped.helper='crab';save.gearOwned.net.push('armored');save.gearEquipped.net='armored';save.gearLevels.net.armored=10;window.octoSidekicksSelect('crab',time);persist()}
  var list=gearQaEligible();if(list.length<2)throw Error('need two eligible fish');
- var mirror=kind==='net-base',primaryX=mirror?1100:640;
+ var mirror=kind==='net-base'||kind==='net-miss-base',primaryX=mirror?1100:640;
  var main=gearQaFish(list[0],primaryX,465),bonus=gearQaFish(list[1],kind==='no-candidate'?1120:mirror?1210:690,470);
  var outsider=gearQaFish(list[0],mirror?400:1110,560);fish=[main,bonus,outsider];hum=[];bob.x=primaryX;bob.y=465;
  var target=main,how='fish';if(kind==='boss'){target={id:22,x:640,y:465,vx:1,vy:0,phase:0,size:1.05};hum=[target];how='human'}
@@ -250,6 +252,40 @@ async function verify(page,ready,panelFits){
  const [baseFixture,base]=await run('net-base');
  assert.equal(base.caught-baseFixture.catches,2);assert(!base.actors.includes(baseFixture.bonusActor));
  await checkNetTimeline('crab',baseFixture);
+ async function checkMissTimeline(id,kind){
+  const [fixture,result]=await run(kind);
+  assert.equal(result.caught-fixture.catches,1);assert.equal(result.owned[fixture.mainId],(fixture.owned[fixture.mainId]||0)+1);
+  assert.equal(result.owned[fixture.bonusId],fixture.owned[fixture.bonusId]);
+  assert(result.actors.includes(fixture.bonusActor)&&!result.actors.includes(fixture.mainActor));
+  assert(result.net&&result.netFailed&&!result.cards.some(x=>x.includes('NET +1')));
+  const phases=['anticipate','dive','entry','windup','scoop','miss','empty-sweep','homeward','exit','stow'];
+  await page.waitForFunction(([i,p])=>p.every(q=>!!window.__gearQA.frame('net-miss-'+i+'-'+q)),[id,phases],{timeout:20000});
+  const snapshots=await page.evaluate(()=>window.__gearQA.netStates()),by=phase=>snapshots['net-miss-'+id+'-'+phase];
+  for(const phase of phases){
+   const s=by(phase),p=s.pose;
+   assert(s.failed&&s.actor===null&&s.species===null&&s.attemptId===fixture.bonusActor);
+   assert(!p.carry&&!p.fishVisible&&p.failed&&s.fishDraw===0);
+   assert(s.diver===1&&s.perch===0&&s.friend.equippedId===id&&s.side===(id==='crab'?-1:1));
+   assert.equal(s.friend.state,'net-'+p.stage);
+   assert(!['deliver','return','capture','retreat'].includes(p.stage));
+   if(['miss','miss-return'].includes(p.stage)){
+    assert.equal(s.friend.action,'fail');
+    assert.equal(s.friend.actual,id==='crab'?'fail':'apology');
+    assert.equal(s.friend.source,id==='crab'?'sprite':'equipped-apology');
+   }
+   await snapWorld('net-miss-'+id+'-'+phase);
+  }
+  assert(Math.abs(by('empty-sweep').pose.netAngle-by('windup').pose.netAngle)>1.8);
+  assert(Math.hypot(by('stow').pose.x-260,by('stow').pose.y-241)<65,'Head directly toward own perch');
+  const events=(await page.evaluate(()=>window.__gearQA.waterEvents())).filter(e=>e.actor===fixture.bonusActor&&e.helper===id);
+  assert.deepEqual(events.map(e=>e.args[0]),['entry','exit']);
+  await page.waitForFunction(()=>window.__gearQA.netDone(),null,{timeout:12000});
+  const friend=await page.evaluate(()=>window.octoSidekicksInfo()[0]);
+  assert.equal(friend.state,'netfailreturn');assert.equal(friend.action,'fail');
+  console.log('PASS actual net miss',id,JSON.stringify({fishStillLive:result.actors.includes(fixture.bonusActor),caughtDelta:result.caught-fixture.catches,miss:by('miss').friend,home:by('stow').pose}));
+ }
+ await checkMissTimeline('crab','net-miss-base');
+ await page.setViewportSize({width:844,height:390});await checkMissTimeline('shrimp','net-miss');
  await page.setViewportSize({width:844,height:390});
  const [noCandidate,plain]=await run('no-candidate');assert.equal(plain.caught-noCandidate.catches,1);assert(!plain.net&&plain.actors.includes(noCandidate.bonusActor));
  const [boss,human]=await run('boss');assert.equal(human.caught-boss.catches,1);assert.equal(human.human['22'],(boss.human['22']||0)+1);assert(!human.net&&human.actors.includes(boss.bonusActor));

@@ -16,10 +16,18 @@
   {name:'빨간 문어',kind:'red',x:210,y:108,w:100,h:150,footY:259,seed:71} // same local sole baseline as player (259), group drops both by 46px
  ];
  var portraits={},purple={},red=null;
- var equippedHelper='crab',helperSheets={};
+ var equippedHelper='crab',helperSheets={},helperSadSheets={};
  var HELPER_NAMES={crab:'꼬마 탐험대장',shrimp:'리듬 운동문어',jelly:'진주 수집문어',ray:'구조대 문어',octo:'베테랑 문어',drone:'황금 기계문어'};
+ function loadHelperSad(id){
+  if(id==='crab'||!HELPER_NAMES[id])return null;
+  if(helperSadSheets[id])return helperSadSheets[id];
+  var im=new Image();im.ready=false;im.decoding='async';
+  im.onload=function(){im.ready=true};im.onerror=function(){im.ready=false;im.failed=true};
+  im.src=BASE+'helper-gear/'+id+'-apology.webp?v=20270101-net-apology';helperSadSheets[id]=im;return im;
+ }
  function loadHelper(id){
   if(id==='crab'||!HELPER_NAMES[id])return null;
+  loadHelperSad(id);
   if(helperSheets[id])return helperSheets[id];
   var im=new Image();im.ready=false;im.decoding='async';
   im.onload=function(){im.ready=true};im.onerror=function(){im.ready=false;im.failed=true};
@@ -35,6 +43,15 @@
   if(equippedHelper==='crab')return false;
   var im=loadHelper(equippedHelper);
   if(!im||!im.ready){f.debugSource='loading';return true;}
+  // Dedicated painted apology, never an emoji or detached expression prop.
+  if(action==='apology'||(!Number.isInteger(forcedFrame)&&f.state==='netfailreturn')){
+   var sad=loadHelperSad(equippedHelper),d=132;
+   if(sad&&sad.ready){
+    ctx.drawImage(sad,0,0,sad.naturalWidth,sad.naturalHeight,
+     f.x+f.w/2-d/2,f.footY-(230/256)*d,d,d);
+    f.debugActual='apology';f.debugSource='equipped-apology';f.gearFrame=4;return true;
+   }
+  }
   // Separate painted poses, not a floating prop; all feet remain on the
   // original companion baseline. Character replaces the red companion.
   var frame=Number.isInteger(forcedFrame)?forcedFrame:f.state==='netreturn'?3:f.state==='ability'||f.state==='support'?
@@ -212,6 +229,7 @@
   // Purple 'swim' maps to its original cheerful action; red uses its
   // existing swimming row, no character artwork is changed.
   if(type==='netreturn')return [{name:'celebrate',seconds:.55}];
+  if(type==='netfailreturn')return [{name:'fail',seconds:.72}];
   if(type==='entrance')return [{name:'swim',seconds:1.78},
    {name:'idle_alt',seconds:.30}];
   if(type==='cast')return [{name:take(f,'cast',['toss','bait']),seconds:1.28}];
@@ -236,7 +254,7 @@
  }
  function signal(type,now,detail){
   if(!Number.isFinite(now))return;
-  var priority={entrance:9,cast:2,near:1,bite:4,miss:4,fever:6,catch:7,fail:8,support:9,ability:10,netreturn:9}[type]||1;
+  var priority={entrance:9,cast:2,near:1,bite:4,miss:4,fever:6,catch:7,fail:8,support:9,ability:10,netreturn:9,netfailreturn:11}[type]||1;
   friends.forEach(function(f,i){
    // The two companions are offset by a few frames instead of being clones.
    if(f.seq&&now<f.seqEnd&&priority<f.priority)return;
@@ -350,22 +368,23 @@
  // midpoint instead of drawing a second copy on its regular perch.
  window.octoSidekicksDrawNet=function(ctx,now,pose){
   var f=friends[0],stage=pose.stage;
-  var working=stage==='windup'||stage==='scoop'||stage==='capture'||stage==='return'||stage==='deliver',
+  var apologetic=stage==='miss'||stage==='miss-return',
+   working=stage==='windup'||stage==='scoop'||stage==='capture'||stage==='return'||stage==='deliver',
    stowed=stage==='retreat'&&pose.opening<.72;
-  var action=stowed?'celebrate':stage==='dive'||stage==='return'||stage==='retreat'?'swim':working?'bait':'open';
+  var action=apologetic?'apology':stowed?'celebrate':stage==='dive'||stage==='return'||stage==='retreat'?'swim':working?'bait':'open';
   var cel=stowed?3:working?2:1;
   ctx.save();ctx.translate(pose.x,pose.y);ctx.rotate(pose.tilt||0);
   ctx.translate(-f.x-f.w/2,-(f.footY-64));
   if(!renderHelperCharacter(ctx,f,action,cel)){
-   renderTile(ctx,f,action,Math.floor(now*12)%12);
+   renderTile(ctx,f,apologetic?'fail':action,Math.floor(now*12)%12);
   }
   ctx.restore();
-  f.debugState='net-'+stage;f.debugAction=action;f.debugFrame=equippedHelper==='crab'?Math.floor(now*12)%12:cel;
+  f.debugState='net-'+stage;f.debugAction=apologetic?'fail':action;f.debugFrame=equippedHelper==='crab'?Math.floor(now*12)%12:f.gearFrame||0;
   f.debugSpecial=true;
  };
  window.drawOctopusSidekicks=draw;
  // Only start the introduction when these bitmap sprites are already decoded.
- window.octoSidekicksIntroReady=function(){var im=loadHelper(equippedHelper);return equippedHelper==='crab'?!!(redIntro&&redIntro.ready):!!(im&&im.ready)};
+ window.octoSidekicksIntroReady=function(){var im=loadHelper(equippedHelper),sad=loadHelperSad(equippedHelper);return equippedHelper==='crab'?!!(redIntro&&redIntro.ready):!!(im&&im.ready&&(!sad||sad.ready||sad.failed))};
  window.octoSidekicksLoad=loadHelper;
  window.octoSidekicksSelect=selectHelper;
  window.octoSidekicksStartFullLoad=startRedFullLoad;

@@ -768,7 +768,7 @@ header nav button.active{border:2px solid #ffdb8c;background:linear-gradient(#ff
 <script src="./fish-expansion-catalog-011.js?v=20261109-batch011-six"></script>
 <script src="./assets/fish-expansion-012/ready.js?v=20261109-user-six"></script>
 <script src="./fish-expansion-catalog-012.js?v=20261109-user-six"></script>
-<script src="./assets/octopus/octopus-sidekicks.js?v=12-net-scoop"></script>
+<script src="./assets/octopus/octopus-sidekicks.js?v=13-net-miss"></script>
 <script src="./assets/humans/ready.js?v=20261110-baby-v1"></script>
 <script src="./assets/humans/sisters-ready.js?v=20261112-sisters-v1"></script>
 <script src="./assets/humans/male-concepts/ready.js?v=20261112-male17-swim-v1"></script>
@@ -2931,17 +2931,22 @@ function helperNetChance(net){
  var g=helperAbilityGear();
  return g.id==='drone'&&net.chance>0?Math.min(.78,net.chance+.03+helperGearStats(g).power*.002):net.chance;
 }
-// One helper, one real reserved fish. Reward/odds are still handled only
-// by success(); this timeline merely retrieves the already won individual.
-// The net rotates around the handle held by the same companion tentacle.
+// One helper, one real reserved fish on success, or a clean empty swing
+// on a failed eligible attempt. Reward/odds are handled only by success().
+// Misses never reserve the live fish, carry a fish or approach the hero.
 var NET_DIVE_END=.78,NET_WINDUP_END=1.04,NET_CONTACT=1.36,NET_SWING_END=1.68,
- NET_MOUTH_AT=2.38,NET_SWALLOW_END=2.70,NET_FX_END=3.25,NET_DRAW_SIZE=154;
-function beginNetCatchFx(actor,gear){
- var fx={actor:Object.assign({},actor),x:actor.x,y:actor.y,start:time,id:gear.id,
-  helperId:selectedGear('helper').id,side:actor.x>W-135?-1:1,diveSplash:false,returnSplash:false,startedInDraw:true,lastSurface:null};
- // Actual rewards are already awarded once by success(). If normal play
- // produces another while the helper is busy, keep its real identity queued.
- if(netCatchFx&&time-netCatchFx.start<NET_FX_END)netCatchQueue.push(fx);
+ NET_MOUTH_AT=2.38,NET_SWALLOW_END=2.70,NET_FX_END=3.25,NET_FAIL_END=2.65,NET_DRAW_SIZE=154;
+function netFxEnd(fx){return fx.failed?NET_FAIL_END:NET_FX_END;}
+function beginNetCatchFx(actor,gear,failed){
+ failed=!!failed;
+ var busy=netCatchFx&&time-netCatchFx.start<netFxEnd(netCatchFx);
+ // A single helper cannot dive again while already busy. Skip cosmetic
+ // missed efforts, but never discard a queued real bonus fish.
+ if(failed&&busy)return;
+ var fx={actor:failed?null:Object.assign({},actor),failed:failed,attemptId:actor.ecoId,
+  x:actor.x,y:actor.y,start:time,id:gear.id,helperId:selectedGear('helper').id,side:actor.x>W-135?-1:1,
+  diveSplash:false,returnSplash:false,startedInDraw:true,lastSurface:null};
+ if(busy)netCatchQueue.push(fx);
  else netCatchFx=fx;
 }
 function clearNetCatchFx(){netCatchFx=null;netCatchQueue.length=0;}
@@ -2952,9 +2957,10 @@ function advanceNetCatchFx(dt){
  // the capture or swallow. Even queued actors remain on screen until lifted.
  if(netCatchQueue.length&&time-netCatchFx.start>NET_CONTACT)
   netCatchFx.start-=Math.max(0,Number(dt)||0)*Math.min(.65,.24*netCatchQueue.length);
- if(time-netCatchFx.start>=NET_FX_END){
+ if(time-netCatchFx.start>=netFxEnd(netCatchFx)){
   if(netCatchQueue.length){netCatchFx=netCatchQueue.shift();netCatchFx.start=time;netCatchFx.startedInDraw=false;}
-  else{netCatchFx=null;if(window.octoSidekicksSignal)window.octoSidekicksSignal('netreturn',time);}
+  else{var failed=netCatchFx.failed;netCatchFx=null;
+   if(window.octoSidekicksSignal)window.octoSidekicksSignal(failed?'netfailreturn':'netreturn',time);}
  }
 }
 function netRig(fx,hx,hy,theta,tilt,opening){
@@ -2976,9 +2982,9 @@ function netCatchPose(fx,age){
  var contactAngle=-side*clamp((fx.y-(H-145))/100,0,1)*.95,
   windStart=contactAngle-side*.62,windDown=contactAngle-side*1.16,
   windUp=contactAngle+side*.94,mouthAngle=side*.38;
- var target=netHelperForOpening(fx,fx.x,fx.y,contactAngle),mouth=mouthPos(time),
-  arrival=netHelperForOpening(fx,mouth.x,mouth.y,mouthAngle);
- var stage,hx,hy,theta,tilt=0,p=0,opening=1,netAlpha=1,carry=false,fishVisible=true,fishScale=1;
+ var target=netHelperForOpening(fx,fx.x,fx.y,contactAngle),mouth=fx.failed?null:mouthPos(time),
+  arrival=mouth?netHelperForOpening(fx,mouth.x,mouth.y,mouthAngle):null;
+ var stage,hx,hy,theta,tilt=0,p=0,opening=1,netAlpha=1,carry=false,fishVisible=!fx.failed,fishScale=1;
  if(age<.12){
   stage='anticipate';p=castEasing(age/.12);
   hx=startX;hy=startY;opening=.55+.45*p;netAlpha=.35+.65*p;theta=-side*.26*(1-p);
@@ -2998,9 +3004,17 @@ function netCatchPose(fx,age){
   hx=target.x;hy=target.y;theta=mix(windDown,contactAngle,p);
   tilt=-side*.11*Math.sin(Math.PI*p);
  }else if(age<NET_SWING_END){
-  stage='capture';p=castEasing((age-NET_CONTACT)/(NET_SWING_END-NET_CONTACT));
+  stage=fx.failed?'miss':'capture';p=castEasing((age-NET_CONTACT)/(NET_SWING_END-NET_CONTACT));
   hx=target.x;hy=target.y;theta=mix(contactAngle,windUp,p);
-  tilt=-side*.12*Math.sin(Math.PI*p);carry=true;
+  tilt=-side*.12*Math.sin(Math.PI*p);carry=!fx.failed;
+ }else if(fx.failed){
+  // The empty mesh goes straight home with its handle lowered: no hero
+  // mouth waypoint, free fish clone, or success celebration.
+  stage='miss-return';p=castEasing((age-NET_SWING_END)/(NET_FAIL_END-NET_SWING_END));
+  hx=mix(target.x,startX,p);hy=mix(target.y,startY,p)+26*Math.sin(Math.PI*p);
+  theta=mix(windUp,-side*.48,p);tilt=side*.09*Math.sin(Math.PI*p);
+  var missStow=castEasing(clamp((age-(NET_FAIL_END-.20))/.20,0,1));
+  opening=1-.45*missStow;netAlpha=1-missStow;
  }else if(age<NET_MOUTH_AT){
   stage='return';p=castEasing((age-NET_SWING_END)/(NET_MOUTH_AT-NET_SWING_END));
   hx=mix(target.x,arrival.x,p);hy=mix(target.y,arrival.y,p)-38*Math.sin(Math.PI*p);
@@ -3023,7 +3037,7 @@ function netCatchPose(fx,age){
  // Very deep/edge catches would otherwise swing the net completely out
  // of the frame. Shift the helper with its still-held handle, easing this
  // guard out at exact contact so the real fish origin is never displaced.
- var guard=stage==='dive'||stage==='windup'?1:stage==='scoop'?1-p:stage==='capture'?p:stage==='return'?1-p:0;
+ var guard=stage==='dive'||stage==='windup'?1:stage==='scoop'?1-p:stage==='capture'||stage==='miss'?p:stage==='return'||stage==='miss-return'?1-p:0;
  if(guard>0){
   var correctionX=(clamp(rig.x,52,W-52)-rig.x)*guard,correctionY=Math.min(0,H-45-rig.y)*guard;
   hx+=correctionX;hy+=correctionY;
@@ -3031,10 +3045,11 @@ function netCatchPose(fx,age){
  }
  return{stage:stage,x:hx,y:hy,tilt:tilt,netX:rig.x,netY:rig.y,netAngle:theta,
   gripX:rig.gripX,gripY:rig.gripY,fishX:carry?rig.x:fx.x,fishY:carry?rig.y:fx.y,
-  carry:carry,fishVisible:fishVisible,fishScale:fishScale,opening:opening,held:true,netAlpha:netAlpha};
+  carry:carry,fishVisible:fishVisible,fishScale:fishScale,opening:opening,held:true,netAlpha:netAlpha,failed:!!fx.failed};
 }
 function netCatchFishVisual(fx,x,y,fit,scale){
- var f=fx.actor,img=fishSprite(f.sp);if(!img||!img.width||!img.height)return;
+ var f=fx.actor;if(!f)return;
+ var img=fishSprite(f.sp);if(!img||!img.width||!img.height)return;
  var natural=.5*(f.size||fishVisualProfile(f.sp).baseScale)*(img._hfScale||1);
  var targetScale=Math.min(NET_DRAW_SIZE*.55/(img.width*natural),NET_DRAW_SIZE*.39/(img.height*natural));
  var s=mix(1,targetScale,Number(fit)||0);
@@ -3065,7 +3080,9 @@ function observeNetSurface(fx,pose){
  if(prev&&!fx.diveSplash&&pose.stage==='dive'&&prev.y<line&&pose.y>=line){
   fx.diveSplash=true;fx.entryAt=time;fx.entryX=cross('entry',prev.x,prev.y,pose.x,pose.y);
  }
- if(prev&&!fx.returnSplash&&pose.carry&&(pose.stage==='capture'||pose.stage==='return'||pose.stage==='deliver')&&prev.netY>line&&pose.netY<=line){
+ var surfacing=pose.carry&&(pose.stage==='capture'||pose.stage==='return'||pose.stage==='deliver')||
+  fx.failed&&(pose.stage==='miss'||pose.stage==='miss-return');
+ if(prev&&!fx.returnSplash&&surfacing&&prev.netY>line&&pose.netY<=line){
   fx.returnSplash=true;fx.exitAt=time;fx.exitX=cross('exit',prev.netX,prev.netY,pose.netX,pose.netY);
  }
  fx.lastSurface={x:pose.x,y:pose.y,netX:pose.netX,netY:pose.netY};
@@ -3073,7 +3090,7 @@ function observeNetSurface(fx,pose){
 function drawNetCatchFx(){
  var fx=netCatchFx;if(!fx)return;
  var age=time-fx.start;
- if((age<=.001&&fx.startedInDraw)||age>=NET_FX_END)return;
+ if((age<=.001&&fx.startedInDraw)||age>=netFxEnd(fx))return;
  var pose=netCatchPose(fx,age);
  // The queue contains reserved actual fish, each visible at original
  // coordinates until its turn; no one can award or hook them again.
@@ -3123,7 +3140,10 @@ function success(){
  if(!human&&n.chance>0){
   var candidate=netBonusCandidate(o,Number.isFinite(hook.originX)?hook.originX:hook.startX,
    Number.isFinite(hook.originY)?hook.originY:hook.startY,n.radius);
-  if(candidate){var roll=Math.random(),bonusChance=helperNetChance(n);if(roll<bonusChance){extra=candidate;if(roll>=n.chance)helperAbilityPulse('drone')}}
+  if(candidate){var roll=Math.random(),bonusChance=helperNetChance(n);
+   if(roll<bonusChance){extra=candidate;if(roll>=n.chance)helperAbilityPulse('drone')}
+   else beginNetCatchFx(candidate,gear,true);
+  }
  }
  var aquariumSale=aquariumFishingActive&&!human;
  if(!aquariumSale){owned[id]=(owned[id]||0)+1;recordBookDiscovery(human?'human':'fish',id,fresh);}
@@ -3758,7 +3778,7 @@ function playerOctoPose(now){
 
  // Only borrowing the existing open-mouth art, never interrupt a primary
  // reel, Fever or other active reaction for the helper's second catch.
- if(view==='fish'&&!hook&&!feverFx&&!catchFx&&typeof netCatchFx!=='undefined'&&netCatchFx){
+ if(view==='fish'&&!hook&&!feverFx&&!catchFx&&typeof netCatchFx!=='undefined'&&netCatchFx&&!netCatchFx.failed){
   var netAge=now-netCatchFx.start;
   if(netAge>=NET_MOUTH_AT-.16&&netAge<NET_SWALLOW_END){
    var netOpen=netAge<NET_MOUTH_AT?castEasing((netAge-NET_MOUTH_AT+.16)/.16):1-castEasing((netAge-NET_MOUTH_AT)/(NET_SWALLOW_END-NET_MOUTH_AT));

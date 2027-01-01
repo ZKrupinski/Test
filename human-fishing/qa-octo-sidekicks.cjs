@@ -2,9 +2,9 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('human-fishing/assets/octopus/octopus-sidekicks.js','utf8');
-const root={};
+const root={},loaded=[];
 class FakeImage{
- constructor(){this.ready=false;this.packed=null;this.naturalWidth=640;this.naturalHeight=640}
+ constructor(){this.ready=false;this.packed=null;this.naturalWidth=640;this.naturalHeight=640;loaded.push(this)}
  set src(x){this._src=x}
  get src(){return this._src}
 }
@@ -73,6 +73,24 @@ for(const id of ['shrimp','jelly','ray','octo','drone']){
  root.octoSidekicksDrawNet(ctx,158.3,{stage:'capture',x:710,y:489,tilt:.1});
  const f=root.octoSidekicksInfo()[0];assert.equal(f.equippedId,id);assert.equal(f.state,'net-capture');assert.equal(f.frame,2);
  assert.deepEqual(transforms[0],[710,489]);assert.equal(blit[0],root.octoSidekicksLoad(id));
+}
+for(const id of ['shrimp','jelly','ray','octo','drone']){
+ root.octoSidekicksSelect(id,159);
+ const apology=loaded.find(im=>im.src&&im.src.includes('/helper-gear/'+id+'-apology.webp'));
+ assert(apology,'Dedicated apology resource preloaded: '+id);apology.ready=true;apology.naturalWidth=apology.naturalHeight=256;
+ for(const stage of ['miss','miss-return']){
+  root.octoSidekicksDrawNet(ctx,159.3,{stage,x:680,y:410,tilt:.08,failed:true});
+  const f=root.octoSidekicksInfo()[0];assert.equal(f.action,'fail');assert.equal(f.actual,'apology');
+  assert.equal(f.source,'equipped-apology');assert.equal(blit[0],apology);
+  assert.equal(blit[7],132);assert.equal(blit[8],132);assert(Math.abs(blit[6]+230/256*132-259)<1e-6);
+ }
+ root.octoSidekicksSignal('netfailreturn',159.5);
+ const f=step(159.6,states)[0];assert.equal(f.state,'netfailreturn');assert.equal(f.action,'fail');assert.equal(f.source,'equipped-apology');
+ // A later successful sweep must override a previous apology immediately.
+ root.octoSidekicksDrawNet(ctx,159.7,{stage:'capture',x:710,y:489,tilt:.1});
+ assert.equal(root.octoSidekicksInfo()[0].source,'equipped-sprite');
+ const bytes=fs.readFileSync('human-fishing/assets/octopus/helper-gear/'+id+'-apology.webp');
+ assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');
 }
 root.octoSidekicksSelect('crab',160);assert.equal(step(160,states)[0].kind,'red');
 const files=['purple_idle_v2.webp','purple_excited.webp','purple_toss.webp','purple_gorge.webp',

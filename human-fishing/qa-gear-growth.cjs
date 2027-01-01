@@ -21,7 +21,13 @@ function cast(primary,others,roll=0){const before={coins:save.coins,catches:save
 let near=f('F002',645,452,'UNCOMMON','MEDIUM'),far=f('F003',880,460),rare=f('F004',612,453,'MYTHIC'),large=f('F005',621,443,'COMMON','LARGE'),old=cast(f('F001',490,200),[near,far,rare,large]);
 assert.equal(save.owned.F001,2);assert.equal(save.owned.F002,1);assert.equal(save.catches-old.catches,2);assert.deepEqual(c.fish,[far,rare,large]);assert.equal(shown.at(-1)[1].netBonus,true);assert.equal(shown.at(-1)[1].qty,1);assert.equal(c.netCatchFx.actor.sp,near.sp);assert.equal(feverGained,2);
 old=cast(f('F006',500,180),[far,rare,large]);assert.equal(save.catches-old.catches,1);assert.equal(shown.at(-1).length,1);
-old=cast(f('F007',500,180),[near],.9999);assert.equal(save.catches-old.catches,1);assert.equal(c.fish[0],near);
+c.clearNetCatchFx();
+old=cast(f('F007',500,180),[near],.9999);
+assert.equal(save.catches-old.catches,1);assert.equal(c.fish[0],near);
+assert.equal(save.owned.F002,old.owned.F002);assert.equal(shown.at(-1).length,1);
+assert(c.netCatchFx.failed&&!c.netCatchFx.actor&&c.netCatchFx.attemptId===near.ecoId);
+assert.equal(c.netCatchQueue.length,0);
+c.clearNetCatchFx();
 let boss={id:22,x:490,y:180};c.fish=[near];c.hum=[boss];c.hook={obj:boss,kind:'human',startX:600,startY:450};rnd=0;let before=save.catches;c.success();assert.equal(save.human['22'],1);assert.equal(save.catches-before,1);assert.equal(c.fish[0],near);assert.equal(shown.at(-1).length,1);
 c.aquariumFishingActive=true;old=cast(f('F001',500,200,'COMMON','SMALL',{aquariumResident:true}),[f('F002',630,450,'COMMON','SMALL',{aquariumResident:true})]);assert.deepEqual(save.owned,old.owned);assert.equal(save.coins-old.coins,40);assert(shown.at(-1).every(x=>x.sale));c.aquariumFishingActive=false;
 let baseCoins=save.coins;c.updateHelperSupport(.045);c.helperIncomeTimer=34.99;for(let i=0;i<10;i++)c.updateHelperSupport(.045);assert.equal(save.coins,baseCoins);assert.equal(c.helperIncomeTimer,34.99);
@@ -79,6 +85,38 @@ for(const fx of [first,{...first,x:1210,side:-1}]){
  assert.equal(splashes.length,2);assert.equal(splashes[0][0],'entry');assert.equal(splashes[1][0],'exit');
  for(const event of splashes){assert.equal(event[2],293);assert.equal(event[4],293);assert.equal(event[5].channel,'helperNet');assert.equal(event[5].scale,1.45);assert(event[1]>0&&event[1]<1280)}
 }
+// Misses have exactly the same swing and splashes, but no actor/transfer,
+// and the helper returns directly to the perch with a stowed net.
+for(const [x,side] of [[690,1],[1210,-1]]){
+ c.clearNetCatchFx();c.time=200;
+ const miss=f('F015',x,470);miss.ecoId=125;
+ c.beginNetCatchFx(miss,{id:'gold'},true);const fx=c.netCatchFx;
+ assert(fx.failed&&!fx.actor&&fx.side===side);
+ const savedMouth=c.mouthPos;c.mouthPos=()=>{throw Error('Empty net must never compute mouth waypoint')};
+ for(let t=.02;t<2.65;t+=.025){
+  const p=c.netCatchPose(fx,t);
+  assert(!p.carry&&!p.fishVisible&&p.failed);
+  assert(!['deliver','retreat','return','capture'].includes(p.stage));
+  const d=154*.45*p.opening*fx.side,e=154*.44*p.opening,cs=Math.cos(p.netAngle),sn=Math.sin(p.netAngle);
+  assert(nearNum(p.netX+d*cs-e*sn,p.gripX)&&nearNum(p.netY+d*sn+e*cs,p.gripY));
+ }
+ const down=c.netCatchPose(fx,1.039999),up=c.netCatchPose(fx,1.679999),home=c.netCatchPose(fx,2.6499);
+ assert.equal(up.stage,'miss');assert(Math.abs(up.netAngle-down.netAngle)>2.05);
+ assert.equal(home.stage,'miss-return');assert(nearNum(home.x,260)&&nearNum(home.y,241)&&home.netAlpha<.01);
+ for(const boundary of [.12,.78,1.04,1.36,1.68]){
+  const a=c.netCatchPose(fx,boundary-1e-6),b=c.netCatchPose(fx,boundary+1e-6);
+  assert(Math.hypot(a.netX-b.netX,a.netY-b.netY)<.01&&Math.hypot(a.x-b.x,a.y-b.y)<.01);
+ }
+ splashes.length=0;
+ for(let t=.02;t<2.65;t+=.02){c.time=200+t;c.observeNetSurface(fx,c.netCatchPose(fx,t))}
+ assert.deepEqual(splashes.map(x=>x[0]),['entry','exit']);
+ c.time=200.4;c.beginNetCatchFx(miss,{id:'gold'},true);assert.equal(c.netCatchQueue.length,0);
+ let signal='';c.window.octoSidekicksSignal=(s)=>{signal=s};
+ c.time=202.66;c.advanceNetCatchFx();assert.equal(c.netCatchFx,null);assert.equal(signal,'netfailreturn');
+ delete c.window.octoSidekicksSignal;c.mouthPos=savedMouth;
+}
+assert.match(src,/typeof netCatchFx!==['"]undefined['"]&&netCatchFx&&!netCatchFx.failed/);
+c.clearNetCatchFx();c.time=200;c.beginNetCatchFx(actual,{id:'gold'});
 const next=f('F014',760,540);next.ecoId=124;c.time=200.4;c.beginNetCatchFx(next,{id:'gold'});assert.equal(c.netCatchQueue.length,1);assert.equal(c.netCatchFx.actor.ecoId,123);
 c.time=203.26;c.advanceNetCatchFx();assert.equal(c.netCatchFx.actor.ecoId,124);assert.equal(c.netCatchFx.start,c.time);
 c.view='shop';c.advanceNetCatchFx();assert.equal(c.netCatchFx,null);assert.equal(c.netCatchQueue.length,0);
