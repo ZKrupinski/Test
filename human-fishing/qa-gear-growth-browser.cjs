@@ -31,6 +31,13 @@ tick=function(stamp){
    age>=1.46&&age<1.53?(fx.failed?'miss':'capture'):age>=1.58&&age<1.65?(fx.failed?'empty-sweep':'thrash'):
    age>=2.00&&age<2.16?(fx.failed?'homeward':'return'):fx.failed&&age>=2.51&&age<2.63?'stow':!fx.failed&&age>=2.40&&age<2.46?'deliver':
    !fx.failed&&age>=2.60&&age<2.66?'swallow':!fx.failed&&age>=2.92&&age<3.06?'retreat':'';
+  // Measure the complete real rendered sweep; the first screenshot in a
+  // broad windup/thrash window is not necessarily an extreme angle.
+  if(qaDiverCount===1&&age>=NET_DIVE_END&&age<NET_SWING_END){
+   var arcKey=(fx.failed?'net-miss-':'net-')+fx.helperId+'-arc';
+   var arc=gearQaNetStates[arcKey]||(gearQaNetStates[arcKey]={min:Infinity,max:-Infinity,frames:0});
+   arc.min=Math.min(arc.min,p.netAngle);arc.max=Math.max(arc.max,p.netAngle);arc.frames++;
+  }
   var record=function(phase){
    var key=(fx.failed?'net-miss-':'net-')+fx.helperId+'-'+phase;
    if(!gearQaFrames[key]){
@@ -247,7 +254,8 @@ async function verify(page,ready,panelFits){
    if(phase==='retreat')assert(!p.fishVisible&&!p.carry);
    await snapWorld(key);
   }
-  assert(Math.abs(by('thrash').pose.netAngle-by('windup').pose.netAngle)>1.8,'Large actual scoop arc');
+  const arc=by('arc');
+  assert(arc.frames>=6&&arc.max-arc.min>2.0,'Large actual rendered scoop arc: '+JSON.stringify(arc));
   assert(by('swallow').pose.fishScale<by('deliver').pose.fishScale,'Fish shrinks only at mouth');
   const events=(await page.evaluate(()=>window.__gearQA.waterEvents())).filter(e=>e.actor===fixture.bonusActor&&e.helper===id);
   assert.equal(events.length,2);assert.equal(events[0].args[0],'entry');assert.equal(events[1].args[0],'exit');
@@ -283,7 +291,7 @@ async function verify(page,ready,panelFits){
    }
    await snapWorld('net-miss-'+id+'-'+phase);
   }
-  assert(Math.abs(by('empty-sweep').pose.netAngle-by('windup').pose.netAngle)>1.8);
+  const arc=by('arc');assert(arc.frames>=6&&arc.max-arc.min>2.0,'Large actual rendered empty sweep: '+JSON.stringify(arc));
   assert(Math.hypot(by('stow').pose.x-260,by('stow').pose.y-241)<65,'Head directly toward own perch');
   const events=(await page.evaluate(()=>window.__gearQA.waterEvents())).filter(e=>e.actor===fixture.bonusActor&&e.helper===id);
   assert.deepEqual(events.map(e=>e.args[0]),['entry','exit']);
