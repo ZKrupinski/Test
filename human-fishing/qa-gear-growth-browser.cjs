@@ -17,7 +17,7 @@ tick=function(stamp){
 };
 var gearQaDrawImage=ctx.drawImage.bind(ctx);
 ctx.drawImage=function(im,...args){
- if(im&&typeof im.src==='string'&&(im.src.includes('/assets/gear/')||im.src.includes('/assets/octopus/helper-gear/')||im.src.includes('/assets/octopus/lure-gear/'))){
+ if(im&&typeof im.src==='string'&&(im.src.includes('/assets/gear/')||im.src.includes('/assets/octopus/helper-gear/')||im.src.includes('/assets/octopus/lure-gear/')||im.src.includes('/assets/octopus/bait/red_lure_'))){
   gearQaDraws.push({asset:im.src.split('/').pop().split('?')[0],path:im.src,args:args.slice(),time});
   if(gearQaDraws.length>800)gearQaDraws.shift();
  }
@@ -113,6 +113,7 @@ async function verify(page,ready,panelFits){
  await snap('net-catch');await snapWorld('net');const draws=await page.evaluate(()=>window.__gearQA.draws());
  const netDraw=draws.find(d=>d.asset==='net-gold.webp'),helperDraw=draws.find(d=>d.path.includes('/helper-gear/shrimp.webp'));
  assert(netDraw&&netDraw.args[2]===140&&netDraw.args[3]===140);
+ assert(draws.some(d=>d.path.includes('/lure-gear/king.webp')&&d.args[6]===64),'selected lure must draw during actual live hook travel');
  assert(helperDraw&&helperDraw.args.length===8&&helperDraw.args[6]===132&&helperDraw.args[7]===132);assert(!draws.some(d=>d.asset==='helper-shrimp.webp'),'detached helper prop must not be rendered');await snap('helper-prop');
  const [noCandidate,plain]=await run('no-candidate');assert.equal(plain.caught-noCandidate.catches,1);assert(!plain.net&&plain.actors.includes(noCandidate.bonusActor));
  const [boss,human]=await run('boss');assert.equal(human.caught-boss.catches,1);assert.equal(human.human['22'],(boss.human['22']||0)+1);assert(!human.net&&human.actors.includes(boss.bonusActor));
@@ -143,6 +144,7 @@ async function verify(page,ready,panelFits){
   await page.waitForFunction(([l,h])=>window.__gearQA.draws().some(d=>d.path.includes('/lure-gear/'+l+'.webp'))&&window.__gearQA.draws().some(d=>d.path.includes('/helper-gear/'+h+'.webp')),[lure,helper]);
   const selected=await page.evaluate(()=>window.__gearQA.selection());
   assert.equal(selected.lure,lure);assert.equal(selected.helper,helper);assert.equal(selected.friend.equippedId,helper);assert.equal(selected.friend.source,'equipped-sprite');
+  assert(!await page.evaluate(()=>window.__gearQA.draws().some(d=>d.path.includes('/bait/red_lure_'))),'equipped variant must not draw starter red bait');
   await snap('equipment-'+lure+'-'+helper);
  }
  console.log('PASS gear browser: 18 bitmaps, two real net catches, absent candidate, singular boss and Fever, active-only helper, correct gear art/tier, legacy saves and compact menus',JSON.stringify({netDraw,helperDraw,fever,paid:active.payout}));

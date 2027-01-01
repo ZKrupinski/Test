@@ -29,7 +29,7 @@
   if(!HELPER_NAMES[id])id='crab';
   loadHelper(id);if(equippedHelper===id)return;
   equippedHelper=id;
-  friends.forEach(function(f){f.seq=null;f.priority=0;f.state='idle';f.debugState='idle';f.debugAction='idle';f.debugFrame=0;f.name=HELPER_NAMES[id]});
+  friends.forEach(function(f){f.seq=null;f.priority=0;f.state='idle';f.debugState='idle';f.debugAction='idle';f.debugFrame=0;f.name=id==='crab'?'빨간 문어':HELPER_NAMES[id]});
  }
  function renderHelperCharacter(ctx,f,action){
   if(equippedHelper==='crab')return false;
@@ -37,10 +37,12 @@
   if(!im||!im.ready){f.debugSource='loading';return true;}
   // Separate painted poses, not a floating prop; all feet remain on the
   // original companion baseline. Character replaces the red companion.
-  var frame=f.state==='ability'?(action==='celebrate'?3:2):
-   f.state==='support'?(action==='celebrate'?3:2):
-   f.state==='catch'||f.state==='fever'?3:
-   f.state==='bite'||f.state==='near'||f.state==='fail'||f.state==='miss'||f.state==='cast'||f.state==='lure'||f.state==='entrance'?1:0;
+  var frame=f.state==='ability'||f.state==='support'?
+   (action==='open'||action==='excited'?1:action==='celebrate'||action==='victory'?3:2):
+   f.state==='catch'?(action==='open'?1:['gorge','eat','snack','chew'].includes(action)?2:3):
+   f.state==='fever'?(action==='swim'?1:action==='excited'?2:3):
+   f.state==='lure'?(action==='bait'?1:0):
+   f.state==='bite'||f.state==='near'||f.state==='fail'||f.state==='miss'||f.state==='cast'||f.state==='entrance'?1:0;
   var cw=im.naturalWidth/2,ch=im.naturalHeight/2,d=132;
   ctx.drawImage(im,(frame%2)*cw,Math.floor(frame/2)*ch,cw,ch,
    f.x+f.w/2-d/2,f.footY-(230/256)*d,d,d);
@@ -218,7 +220,7 @@
   if(type==='miss')return [{name:'fail',seconds:.85}];
   if(type==='fail')return [{name:'excited',seconds:.35},
     {name:take(f,'fail',['fail_alt','fail']),seconds:1.4}];
-  if(type==='ability')return [{name:'bait',seconds:.68},{name:'celebrate',seconds:.42}];
+  if(type==='ability'||(type==='support'&&equippedHelper!=='crab'))return [{name:'open',seconds:.18},{name:'bait',seconds:.46},{name:'celebrate',seconds:.38}];
   if(type==='support')return [{name:'excited',seconds:.40},
      {name:'celebrate',seconds:.76}];
     if(type==='fever')return [{name:'swim',seconds:.78},
