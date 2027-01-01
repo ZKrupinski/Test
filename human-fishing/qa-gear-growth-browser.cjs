@@ -15,7 +15,15 @@ window.octoSidekicksDrawNet=function(...a){qaDiverCount++;return qaDiver(...a)};
 drawFishOnContext=function(g,a,...rest){if(netCatchFx&&a===netCatchFx.actor){qaNetFishCount++;qaFishMeta={id:a.sp.id,action:a.spriteAction,flail:a._hfFlailWeight,rate:a._hfFlailRate,warp:a._hfWarpBoost}}return qaFishDraw(g,a,...rest)};
 tick=function(stamp){
  qaPerchCount=0;qaDiverCount=0;qaNetFishCount=0;qaFishMeta=null;
+ var beforeMiss=netCatchFx&&netCatchFx.failed?netCatchFx:null;
  gearQaOriginalTick(stamp);
+ if(beforeMiss&&!netCatchFx&&qaPerchCount===1&&qaDiverCount===0){
+  var landed='net-miss-'+beforeMiss.helperId+'-landed';
+  if(!gearQaFrames[landed]){
+   gearQaFrames[landed]=canvas.toDataURL('image/png');
+   gearQaNetStates[landed]={friend:window.octoSidekicksInfo()[0],perch:qaPerchCount,diver:qaDiverCount,attemptId:beforeMiss.attemptId};
+  }
+ }
  if(netCatchFx){
   var fx=netCatchFx,age=time-fx.start,p=netCatchPose(fx,age),phase=
    age>=.04&&age<.10?'anticipate':age>=.48&&age<.62?'dive':
@@ -279,10 +287,14 @@ async function verify(page,ready,panelFits){
   assert(Math.hypot(by('stow').pose.x-260,by('stow').pose.y-241)<65,'Head directly toward own perch');
   const events=(await page.evaluate(()=>window.__gearQA.waterEvents())).filter(e=>e.actor===fixture.bonusActor&&e.helper===id);
   assert.deepEqual(events.map(e=>e.args[0]),['entry','exit']);
-  await page.waitForFunction(()=>window.__gearQA.netDone(),null,{timeout:12000});
-  const friend=await page.evaluate(()=>window.octoSidekicksInfo()[0]);
+  await page.waitForFunction(i=>!!window.__gearQA.frame('net-miss-'+i+'-landed'),id,{timeout:12000});
+  const landed=(await page.evaluate(()=>window.__gearQA.netStates()))['net-miss-'+id+'-landed'],friend=landed.friend;
+  assert.equal(landed.perch,1);assert.equal(landed.diver,0);assert.equal(landed.attemptId,fixture.bonusActor);
   assert.equal(friend.state,'netfailreturn');assert.equal(friend.action,'fail');
-  console.log('PASS actual net miss',id,JSON.stringify({fishStillLive:result.actors.includes(fixture.bonusActor),caughtDelta:result.caught-fixture.catches,miss:by('miss').friend,home:by('stow').pose}));
+  assert.equal(friend.actual,id==='crab'?'fail':'apology');
+  await snapWorld('net-miss-'+id+'-landed');
+  await page.waitForFunction(()=>window.__gearQA.netDone(),null,{timeout:12000});
+  console.log('PASS actual net miss',id,JSON.stringify({fishStillLive:result.actors.includes(fixture.bonusActor),caughtDelta:result.caught-fixture.catches,miss:by('miss').friend,home:by('stow').pose,landed:friend}));
  }
  await checkMissTimeline('crab','net-miss-base');
  await page.setViewportSize({width:844,height:390});await checkMissTimeline('shrimp','net-miss');
