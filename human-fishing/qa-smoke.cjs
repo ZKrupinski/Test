@@ -1956,3 +1956,6 @@ console.log('PASS: missed releases return centrally within 0.4s at randomized sa
  hang.angle=oldAngle;s.gearEquipped.bait=oldBait;
 }
 console.log('PASS: hanging bait follows rotated lower-center legs beneath hidden head pivot');
+
+// Equipment growth regression runs in existing CI.
+require("./qa-gear-growth.cjs");

@@ -204,4 +204,15 @@ jobs:
       - name: Test real scene loading and navigation in Chromium
         env:
           NODE_PATH: /tmp/human-fishing-browser/node_modules
-        run: node human-fishing/qa-scene-browser.cjs
+          HF_QA_ARTIFACTS: /tmp/human-fishing-gear-proof
+        run: |
+          mkdir -p "$HF_QA_ARTIFACTS"
+          node human-fishing/qa-scene-browser.cjs
+      - name: Upload actual Human Fishing gear visual proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: human-fishing-gear-visual-proof
+          path: /tmp/human-fishing-gear-proof/*.png
+          if-no-files-found: warn
+          retention-days: 7

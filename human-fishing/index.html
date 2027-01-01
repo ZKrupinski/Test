@@ -667,6 +667,14 @@ header nav button.active{border:2px solid #ffdb8c;background:linear-gradient(#ff
 .book-inspect-panel{width:54%;max-width:740px;height:68%;max-height:460px;padding:14px 20px 12px;border-radius:20px}
 .book-inspect-caption strong{font-size:37px}
 .book-inspect-caption span{font-size:23px}
+/* Bitmap gear icons retain source proportions in the compact panels. */
+.shop-icon.gear-bitmap-preview{display:grid;place-items:center;overflow:hidden}
+.shop-icon.gear-bitmap-preview img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#panelBody .gear-tab-art{display:grid;place-items:center;width:61px;height:61px;flex:none}
+#panelBody .gear-tab-image{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#panelBody .gear-tab-bait{display:block;width:100%;height:100%;background-repeat:no-repeat;background-size:1000% 100%}
+.catch-card.net-sequence{animation-duration:1.40s}
+.catch-card-net{font-size:inherit;color:#b9f9e5}
 </style></head><body><div class="wrap">
 <header inert><div class="brand"><div class="seal">🐙</div><div><h1>인간<span>낚시</span> <sup style="font-size:10px;color:#98dfdd">ALPHA 2.3</sup></h1><div class="sub">HUMAN FISHING · LITTLE MONSTER, BIG CATCH</div></div></div>
 <nav aria-label="게임 메뉴"><button id="navFish" class="active" aria-label="낚시" title="낚시"><span aria-hidden="true">🎣</span></button><button id="navHuman" hidden>🧑 인간낚시</button><button id="navTank" aria-label="수족관" title="수족관"><span aria-hidden="true">🐠</span></button><button id="navBook" aria-label="도감" title="도감"><span aria-hidden="true">📖</span></button><button id="navGrow" aria-label="성장" title="성장"><span aria-hidden="true">🐙</span></button><button id="navGear" aria-label="장비" title="장비"><span aria-hidden="true">🎒</span></button><button id="navShop" hidden aria-hidden="true" tabindex="-1">상점</button></nav></header>
@@ -2582,19 +2590,19 @@ var gearCatalog={
  ['star','황금 미니잠수정','탐사 보너스 · 진주 수익 +15%',4100,'#f8d16c'],
  ['void','금단의 생명체','생명력 흡수 · 포획 4회마다 피버 +1칸',6000,'#e39aff']],
  net:[
- ['linen','기본 어망','추가 수집 기초',0,'#acbeb2'],
- ['mesh','촘촘한 그물','소형어 수집',150,'#92cad0'],
- ['wide','광역 어망','대형 물고기 수집',360,'#f0ca91'],
- ['armored','강철 와이어망','튼튼한 보관',790,'#b2c1d1'],
- ['gold','황금 수집망','진주 보정',1520,'#ffd17e'],
- ['quantum','위상 어망','특수 추가 포획',2950,'#cd99ef']],
+ ['linen','기본 어망','강화하면 추가 포획 가능',0,'#acbeb2'],
+ ['mesh','촘촘한 그물','일반·고급어 포획 보조',150,'#92cad0'],
+ ['wide','광역 어망','더 넓은 어망으로 주변 물고기 수집',360,'#f0ca91'],
+ ['armored','강철 와이어망','강화된 그물로 진주 수익 증가',790,'#b2c1d1'],
+ ['gold','황금 수집망','넓은 범위 · 높은 진주 보너스',1520,'#ffd17e'],
+ ['quantum','위상 어망','넓은 범위와 높은 추가 포획률',2950,'#cd99ef']],
  helper:[
- ['crab','새싹 응원단','기존 빨간 문어 · 기본 응원',0,'#ffb98d'],
- ['shrimp','리듬 응원단','빨간 문어의 릴 보조 강화',120,'#ff9db3'],
- ['jelly','반짝 응원단','빨간 문어의 진주 지원 강화',300,'#a6eaff'],
- ['ray','열혈 응원단','릴 조작 및 진주 지원 강화',700,'#7fc9dc'],
- ['octo','베테랑 응원단','릴 보조와 진주 지원 고급화',1350,'#e2a3f5'],
- ['drone','전설 응원단','빨간 문어의 최상위 응원',2700,'#ffe2a1']],
+ ['crab','새싹 응원단','빨간 문어의 기본 응원 · 강화로 지원 시작',0,'#ffb98d'],
+ ['shrimp','리듬 응원단','릴 당기기 시간 단축 특화',120,'#ff9db3'],
+ ['jelly','반짝 응원단','활동 중 진주 지원 특화',300,'#a6eaff'],
+ ['ray','열혈 응원단','릴과 진주 균형 지원',700,'#7fc9dc'],
+ ['octo','베테랑 응원단','릴 당기기와 진주 보조 강화',1350,'#e2a3f5'],
+ ['drone','전설 응원단','최상위 릴 및 진주 지원',2700,'#ffe2a1']],
  octopus:[
  ['baby','아기 산호문어','작지만 빠른 기본 촉수',0,'#f4a39e'],
  ['lagoon','청록 바다문어','더 커진 촉수 반경',230,'#63d2d2'],
@@ -2653,6 +2661,36 @@ function selectedGear(cat){
 }
 function gearLevel(cat,key){return Math.max(0,Math.min(10,Number(save.gearLevels[cat][key])||0))}
 function gearPower(cat){var g=selectedGear(cat);return Math.min(24,(Number(save.shop[cat])||0)+g.tier*2+gearLevel(cat,g.id))}
+// Stable gear IDs and legacy shop ranks, distinct in-game roles.
+function gearPowerFor(cat,g,lv){
+ g=g||selectedGear(cat);lv=lv===undefined?gearLevel(cat,g.id):lv;
+ return Math.max(0,Math.min(24,(Number(save.shop[cat])||0)+g.tier*2+clamp(lv,0,10)));
+}
+function netGearStats(g,lv){
+ var p=gearPowerFor('net',g,lv);g=g||selectedGear('net');
+ return {power:p,chance:Math.min(.78,p*.05),radius:Math.round(Math.min(200,72+g.tier*15+p*3)),pearlBonus:p*.025,catchBoost:p*.0018};
+}
+// Red companion retained; separate kits have contrasting reel/pearl emphasis.
+var helperKitRates=[[.012,3.5],[.016,2.5],[.009,4.0],[.013,3.3],[.014,3.6],[.015,3.8]];
+function helperGearStats(g,lv){
+ var p=gearPowerFor('helper',g,lv);g=g||selectedGear('helper');var rates=helperKitRates[clamp(g.tier,0,5)];
+ return {power:p,reel:Math.min(.288,p*rates[0]),coins:p?Math.min(84,Math.max(1,Math.floor(p*rates[1]))):0,interval:35,catchBoost:p*.0008};
+}
+function helperReelReduction(){return helperGearStats().reel}
+var gearArt={};
+function gearBitmapPath(cat,id){return './assets/gear/'+cat+'-'+id+'.webp?v=20270101-gear-growth'}
+function gearVisualImage(cat,id){
+ var key=cat+'-'+id;if(gearArt[key])return gearArt[key];if(typeof Image==='undefined')return null;
+ var im=new Image();im.ready=false;im.decoding='async';im.onload=function(){im.ready=true};im.onerror=function(){im.ready=false};
+ im.src=gearBitmapPath(cat,id);gearArt[key]=im;return im;
+}
+function warmGearArt(){['net','helper','octopus'].forEach(function(cat){gearCatalog[cat].forEach(function(item){gearVisualImage(cat,item[0])})});}
+function gearCategoryBadge(cat){
+ var g=selectedGear(cat);
+ if(cat==='rod')return '<img class="gear-tab-image" src="'+rodBitmapPath(g.id)+'" alt="">';
+ if(cat==='bait')return '<span class="gear-tab-bait" aria-hidden="true" style="'+baitSpriteCss(g.tier)+';background-position:'+baitSpritePosition(g.tier)+'"></span>';
+ return '<img class="gear-tab-image" src="'+gearBitmapPath(cat,g.id)+'" alt="">';
+}
 function gearPrice(cat,g){var l=gearLevel(cat,g.id);return Math.ceil((75+g.tier*95)*(1+l*.65)/10)*10}
 function rodHandlingHtml(gear,lv){
  var p=rodHandling(gear,lv);
@@ -2678,8 +2716,8 @@ function equipmentMetrics(cat,g,lv){
    ['최상급 물고기 출현',+(Math.min(.23,.035+power*.004+g.tier*.012)*100).toFixed(1),'%'],
    ['보스 인간 출현',+(Math.min(.72,.11+power*.014+g.tier*.024)*100).toFixed(1),'%']];
  }
- if(cat==='net')return [['추가 포획 확률',+(Math.min(.85,power*.054)*100).toFixed(1),'%'],['진주 보너스',+(power*2.5).toFixed(1),'%']];
- if(cat==='helper')return [['자동 진주 / 35초',power?Math.max(1,Math.floor(power*3.5)):0,'◈'],['릴 시간 보정',+(power*1.2).toFixed(1),'%']];
+ if(cat==='net'){var n=netGearStats(g,lv);return [['추가 포획 확률',+(n.chance*100).toFixed(1),'%'],['어망 반경',n.radius,'px'],['진주 보너스',+(n.pearlBonus*100).toFixed(1),'%'],['기초 포획 보정',+(n.catchBoost*100).toFixed(2),'%p']];}
+ if(cat==='helper'){var h=helperGearStats(g,lv);return [['활동 35초 지원',h.coins,'◈'],['릴 시간 단축',+(h.reel*100).toFixed(1),'%'],['기초 포획 보정',+(h.catchBoost*100).toFixed(2),'%p']];}
  var q=octoStats(g.tier,lv);return [['피버 문어 크기',q.size,'px'],['광역 반경',q.radius,'px'],['발동 확률',+(q.chance*100).toFixed(1),'%'],['포획 보정',+(q.bonus*100).toFixed(1),'%p']];
 }
 function equipmentMetricsHtml(cat,g,lv,compare){
@@ -2691,16 +2729,16 @@ function equipmentMetricsHtml(cat,g,lv,compare){
  }).join('')+'</div>';
 }
 function equipmentSummary(){
- var rod=rodHandling(),rp=gearPower('rod'),bp=gearPower('bait'),np=gearPower('net'),hp=gearPower('helper');
+ var rod=rodHandling(),rp=gearPower('rod'),bp=gearPower('bait'),n=netGearStats(),h=helperGearStats();
  var bait=selectedGear('bait'),oct=selectedGear('octopus'),fever=octoStats(oct.tier,gearLevel('octopus',oct.id));
  var data=[
  ['미끼 이동 속도',rod.speed+'px/s'],
  ['일반 입질 접촉 반경',baitCenterRadius().toFixed(2)+'px'],
  ['인간 입질 보정','+'+(evolutionPassive(1)*1.4).toFixed(1)+'px'],
  ['보스 인간 출현',+(Math.min(.72,.11+bp*.014+bait.tier*.024)*100).toFixed(1)+'%'],
- ['추가 포획 확률',+(Math.min(.85,np*.054)*100).toFixed(1)+'%'],
- ['진주 보상','+'+(np*2.5).toFixed(1)+'%'],
- ['자동 진주 / 35초','◈ '+(hp?Math.max(1,Math.floor(hp*3.5)):0)],
+ ['추가 포획 확률',+(n.chance*100).toFixed(1)+'%'],
+ ['진주 보상','+'+(n.pearlBonus*100).toFixed(1)+'%'],
+ ['활동 35초 진주','◈ '+h.coins],
  ['피버 포획 범위',fever.radius+'px'],
  ['미끼 약점 접촉 반경',baitSwingStats(bait).contactRadius.toFixed(2)+'px'],
  ['피버 발동 확률',+(fever.chance*100).toFixed(1)+'%']
@@ -2708,17 +2746,24 @@ function equipmentSummary(){
  return '<div class="loadout-heading"><h3>현재 장착 스탯</h3><small>장착 및 강화 시 즉시 업데이트 · ◈ '+save.coins.toLocaleString()+'</small></div>'+
  '<div class="loadout-stats">'+data.map(function(d){return '<div class="loadout-stat"><small>'+d[0]+'</small><strong>'+d[1]+'</strong></div>'}).join('')+'</div>';
 }
+function gearDescription(cat,item,lv){
+ if(cat==='bait')return baitTraitPreview(item,lv);
+ if(cat==='net')return item.desc+' · 주변 소·중형 일반·고급어 1마리';
+ if(cat==='helper')return item.desc+' · 실제 낚시 활동 35초마다 지원';
+ if(cat==='octopus')return item.desc+' · 피버에서만 범위·조기 발동 강화';
+ return item.desc;
+}
 function equipmentIconMarkup(cat,item){
  if(cat==='rod')return '<div class="shop-icon rod-bitmap-preview" style="border-color:'+item.color+
   '"><img draggable="false" loading="lazy" src="'+rodBitmapPath(item.id)+'" alt="'+escapeHtml(item.name)+'"></div>';
  if(cat==='bait')return '<div class="shop-icon bait-bitmap-preview" role="img" aria-label="'+escapeHtml(item.name)+
   '" style="border-color:'+item.color+';'+baitSpriteCss(item.tier)+';background-position:'+baitSpritePosition(item.tier)+'"></div>';
- return '<div class="shop-icon" style="border-color:'+item.color+';color:'+item.color+'">'+gearIcons[cat]+'</div>';
+ return '<div class="shop-icon gear-bitmap-preview" style="border-color:'+item.color+'"><img draggable="false" loading="lazy" src="'+gearBitmapPath(cat,item.id)+'" alt="'+escapeHtml(item.name)+'"></div>';
 }
 function renderEquipment(){
  var slots='<div class="loadout-slots" aria-label="장비 분류">'+Object.keys(gearCatalog).map(function(cat){
   var name=gearCategoryNames[cat];
-  return '<button type="button" data-gear-slot="'+cat+'" class="loadout-slot '+(equipmentCategory===cat?'selected':'')+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(equipmentCategory===cat)+'"><span class="loadout-icon" aria-hidden="true">'+gearIcons[cat]+'</span></button>';
+  return '<button type="button" data-gear-slot="'+cat+'" class="loadout-slot '+(equipmentCategory===cat?'selected':'')+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(equipmentCategory===cat)+'"><span class="loadout-icon gear-tab-art" aria-hidden="true">'+gearCategoryBadge(cat)+'</span></button>';
  }).join('')+'</div>';
  var cat=equipmentCategory,current=selectedGear(cat);
  var owned=save.gearOwned[cat].map(function(id){return equipmentItem(cat,id)}).filter(Boolean).sort(function(a,b){return a.tier-b.tier});
@@ -2729,7 +2774,7 @@ function renderEquipment(){
   var delta=next.map(function(v,i){var d=+(v[1]-now[i][1]).toFixed(1);return d?(v[0]+' '+(d>0?'+':'')+d+v[2]):''}).filter(Boolean).join(' · ');
   return '<article class="shop-card '+(equipped?'equipped':'')+'" data-item-id="'+item.id+'" '+(item.id===gearFocus?'':'hidden')+'>'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
    '<span class="shop-badge">'+(equipped?'● 장착 중':'보유 장비')+'</span><span class="shop-badge">TIER '+(item.tier+1)+'</span><span class="shop-badge">LV '+lv+'/10</span>'+
-   '<p class="item-trait">'+escapeHtml(cat==='bait'?baitTraitPreview(item,lv):item.desc)+'</p>'+ 
+   '<p class="item-trait">'+escapeHtml(gearDescription(cat,item,lv))+'</p>'+ 
    equipmentMetricsHtml(cat,item,lv,equipped?null:current)+
    '<div class="shop-progress"><i style="width:'+(lv*10)+'%"></i></div>'+
    '<div class="loadout-next" title="'+escapeHtml(delta)+'">'+(max?'최대 강화 완료':'다음 강화 → '+(delta||'성능 유지'))+'</div>'+
@@ -2755,8 +2800,7 @@ function renderEquipment(){
   persist();updateStats();playFoley(action==='equip'?'equip':'upgrade');
   if(cat==='bait'){buildFish();buildHum()}
   if(cat==='octopus')updateFeverHud();
-    if(cat==='helper'&&window.octoSidekicksSupport)
-     window.octoSidekicksSupport(time,gearPower('helper'));
+
   renderEquipment();
  }});
  $('gearToShop').onclick=function(){shopCategory=equipmentCategory;shopFocus=null;setMode('shop')};
@@ -2764,7 +2808,7 @@ function renderEquipment(){
 function renderShop(){
  var tabs='<div class="shop-controls"><div class="shop-tabs" aria-label="상품 분류">'+Object.keys(gearCatalog).map(function(cat){
   var name=gearCategoryNames[cat];
-  return '<button data-shop-tab="'+cat+'" class="'+(shopCategory===cat?'selected':'')+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(shopCategory===cat)+'">'+gearIcons[cat]+'</button>';
+  return '<button data-shop-tab="'+cat+'" class="'+(shopCategory===cat?'selected':'')+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(shopCategory===cat)+'"><span class="gear-tab-art" aria-hidden="true">'+gearCategoryBadge(cat)+'</span></button>';
  }).join('')+'</div></div>';
  var sort='<label class="shop-sort" aria-label="정렬">정렬 <select id="shopSort" aria-label="상품 정렬">'+
   '<option value="tier">등급 낮은순</option><option value="price">가격 낮은순</option>'+
@@ -2781,7 +2825,7 @@ function renderShop(){
   var cat=shopCategory,owned=save.gearOwned[cat].includes(item.id),lv=gearLevel(cat,item.id),current=selectedGear(cat);
   return '<article class="shop-card '+(current.id===item.id?'equipped':'')+'" data-item-id="'+item.id+'" '+(item.id===shopFocus?'':'hidden')+'>'+equipmentIconMarkup(cat,item)+'<div class="shop-detail"><h3>'+escapeHtml(item.name)+'</h3>'+
    '<span class="shop-badge">'+(current.id===item.id?'● 장착 중':owned?'보유 중':'미보유')+'</span><span class="shop-badge">TIER '+(item.tier+1)+'</span><span class="shop-badge">LV '+lv+'/10</span>'+
-   '<p class="item-trait">'+escapeHtml(cat==='bait'?baitTraitPreview(item,lv):item.desc)+'</p>'+ 
+   '<p class="item-trait">'+escapeHtml(gearDescription(cat,item,lv))+'</p>'+ 
    equipmentMetricsHtml(cat,item,lv,owned?null:current)+
    '<div class="shop-buttons"><button type="button" data-shop-buy="'+item.id+'" '+(owned||save.coins<item.price?'disabled':'')+'>'+(owned?'보유 중 ✓':'◈ '+item.price.toLocaleString()+' 구매')+'</button></div></div></article>';
  }).join('');
@@ -2819,36 +2863,99 @@ function buildHum(){
   hum.push({id:id,x:430+i*325+rnd(-55,55),y:337+i*74+rnd(-22,24),phase:rnd(0,6.28),vx:rnd(.18,.44)*(Math.random()<.5?-1:1),size:isBossHumanId(id)?1.25:1});
  }
 }
+// Select an actual eligible actor at the original bite, never clone a species.
+function netBonusCandidate(primary,originX,originY,radius){
+ if(!Number.isFinite(originX)||!Number.isFinite(originY))return null;
+ var best=null,dist=radius*radius;
+ fish.forEach(function(f){
+  if(!f||f===primary||f.feverCaptured||!f.sp||f.sp.specialCreature||f.sp.archivedVisualDuplicate||
+     !['COMMON','NORMAL','UNCOMMON'].includes(f.sp.rarity)||!['SMALL','MEDIUM'].includes(fishVisualProfile(f.sp).category)||
+     (aquariumFishingActive&&!f.aquariumResident)||!Number.isFinite(f.x)||!Number.isFinite(f.y)||
+     f.x<24||f.x>W-24||f.y<WATER_SURFACE_Y+18||f.y>H-18)return;
+  var d=(f.x-originX)*(f.x-originX)+(f.y-originY)*(f.y-originY);
+  if(d<=dist&&(!best||d<dist)){best=f;dist=d;}
+ });return best;
+}
+var netCatchFx=null,helperSupportFx=null,helperSupportKey=null;
+function beginNetCatchFx(actor,gear){netCatchFx={actor:Object.assign({},actor),x:actor.x,y:actor.y,start:time,id:gear.id};}
+function drawNetCatchFx(){
+ var fx=netCatchFx;if(!fx)return;
+ var age=time-fx.start,p=clamp(age/.86,0,1);
+ if(p>=1||view!=='fish'||$('panel').classList.contains('open')){netCatchFx=null;return}
+ var u=clamp((age-.12)/.74,0,1),q=u*u*(3-2*u),mouth=mouthPos(time);
+ var x=mix(fx.x,mouth.x,q),y=mix(fx.y,mouth.y,q)-Math.sin(Math.PI*q)*42;
+ var f=fx.actor;f.x=x;f.y=y;f.spriteAction='hooked';
+ var shrink=1-.85*clamp((p-.8)/.2,0,1),alpha=1-clamp((p-.93)/.07,0,1);
+ ctx.save();ctx.translate(x,y);ctx.scale(shrink,shrink);ctx.translate(-x,-y);
+ drawFishOnContext(ctx,f,time,alpha);var art=gearVisualImage('net',fx.id);
+ if(art&&art.ready){ctx.globalAlpha=.96*alpha;ctx.drawImage(art,x-46,y-65,140,140)}
+ ctx.restore();
+}
+function helperFishingActive(){
+ return view==='fish'&&!introEntrance.active&&!document.hidden&&
+  !($('panel')&&$('panel').classList.contains('open'))&&
+  !($('motionTunePanel')&&$('motionTunePanel').classList.contains('visible'))&&
+  !($('rodTunePanel')&&$('rodTunePanel').classList.contains('visible'))&&
+  !!(hook||feverFx||drag||(joystick.active&&joystick.engaged));
+}
+function updateHelperSupport(dt){
+ var g=selectedGear('helper'),h=helperGearStats(g);
+ if(helperSupportKey!==g.id){helperSupportKey=g.id;helperIncomeTimer=0;helperSupportFx=null}
+ if(!h.coins||!helperFishingActive())return 0;
+ helperIncomeTimer+=Math.max(0,Math.min(dt,.045));if(helperIncomeTimer<h.interval)return 0;
+ helperIncomeTimer-=h.interval;save.coins+=h.coins;persist();updateStats();helperSupportFx={start:time,coins:h.coins,id:g.id};
+ if(window.octoSidekicksSupport)window.octoSidekicksSupport(time,h.power);
+ playFoley('helperIncome',.72);return h.coins;
+}
+function drawEquippedHelper(){
+ var g=selectedGear('helper'),art=gearVisualImage('helper',g.id);
+ // Beside the original red cheering octopus, same entrance/footline.
+ var fx=helperSupportFx,age=fx?time-fx.start:2,active=fx&&fx.id===g.id&&age>=0&&age<1.05;
+ var bounce=active?Math.sin(Math.PI*clamp(age/.55,0,1))*8:0;
+ if(art&&art.ready)ctx.drawImage(art,145,204-bounce,62,62);
+ if(active){ctx.save();ctx.globalAlpha=1-clamp((age-.72)/.33,0,1);ctx.textAlign='center';ctx.font='900 25px system-ui';
+  ctx.lineWidth=4;ctx.strokeStyle='#16374a';ctx.fillStyle='#ffe5a1';var y=192-age*25,label='◈ +'+fx.coins;
+  ctx.strokeText(label,176,y);ctx.fillText(label,176,y);ctx.restore();}
+}
 // The last-declared nearest() is the LIVE function. Do not restore the
 // old radius-based fish body proximity hook: only mouth overlap counts.
 function nearest(){return captureCueActive()?{obj:captureCue.obj,kind:captureCue.kind}:ordinaryFishingTarget()}
 function success(){
  var o=hook.obj,human=hook.kind==='human',id=human?String(o.id):o.sp.id;
  var name=human?humans[o.id]:o.sp.name,owned=human?save.human:save.owned,fresh=!owned[id];
- var power=gearPower('net'),extra=power>0&&Math.random()<Math.min(.85,power*.054),qty=extra?2:1;
+ var gear=selectedGear('net'),n=netGearStats(gear),extra=null;
+ // Human and boss captures stay individual; no bonus on failed casts.
+ if(!human&&n.chance>0){
+  var candidate=netBonusCandidate(o,Number.isFinite(hook.originX)?hook.originX:hook.startX,
+   Number.isFinite(hook.originY)?hook.originY:hook.startY,n.radius);
+  if(candidate&&Math.random()<n.chance)extra=candidate;
+ }
  var aquariumSale=aquariumFishingActive&&!human;
- // Aquarium catches pay only shop currency, without acquiring or using owned fish.
- if(!aquariumSale){owned[id]=(owned[id]||0)+qty;recordBookDiscovery(human?'human':'fish',id,fresh);}
+ if(!aquariumSale){owned[id]=(owned[id]||0)+1;recordBookDiscovery(human?'human':'fish',id,fresh);}
  var base=(human?70:15)+(human?(isBossHumanId(o.id)?180:o.id*5):o.sp.index>=18?85:o.sp.index>=14?35:0)+evolutionPassive(2)*4;
- var reward=aquariumSale?aquariumUnitSalePrice(o.sp)*qty:Math.floor(base*(1+power*.025));
- var baitSpecial=baitTrait();
- if(baitSpecial.type==='pearlBonus')reward=Math.round(reward*(1+baitSpecial.power));
+ var reward=aquariumSale?aquariumUnitSalePrice(o.sp):Math.floor(base*(1+n.pearlBonus));
+ var baitSpecial=baitTrait();if(baitSpecial.type==='pearlBonus')reward=Math.round(reward*(1+baitSpecial.power));
  if(!aquariumSale)reward=evolutionComboReward(reward);
- save.coins+=reward;save.catches++;
- if(!human)recordFeverCapture(qty);
+ var prizes=[human?catchShowcaseHuman(o.id,1,fresh):catchShowcaseFish(o.sp,1,fresh,aquariumSale)];
+ if(extra){
+  var extraFresh=!save.owned[extra.sp.id];
+  if(!aquariumSale){save.owned[extra.sp.id]=(save.owned[extra.sp.id]||0)+1;recordBookDiscovery('fish',extra.sp.id,extraFresh);}
+  // Modest low-rarity bonus, not a copy of the primary's premium reward.
+  var bonus=aquariumSale?aquariumUnitSalePrice(extra.sp):Math.floor((extra.sp.rarity==='UNCOMMON'?12:8)*(1+n.pearlBonus));
+  if(baitSpecial.type==='pearlBonus')bonus=Math.round(bonus*(1+baitSpecial.power));reward+=bonus;
+  var prize=catchShowcaseFish(extra.sp,1,extraFresh,aquariumSale);prize.netBonus=true;prizes.push(prize);beginNetCatchFx(extra,gear);
+ }
+ save.coins+=reward;save.catches+=extra?2:1;
+ if(!human)recordFeverCapture(extra?2:1);
  if(!aquariumSale&&human&&save.humanPlaced.length===0)save.humanPlaced.push(id);
  if(!aquariumSale&&!human&&save.placed.length===0)save.placed.push(id);
- persist();updateStats();spawnParticles(645,290,extra?50:32,'gold');
- showCatchShowcase([human?catchShowcaseHuman(o.id,qty,fresh):
-  catchShowcaseFish(o.sp,qty,fresh,aquariumSale)],false);
+ persist();updateStats();spawnParticles(645,290,extra?50:32,'gold');showCatchShowcase(prizes,false);
  beginLureRecovery('swallow_success');
- playCatchFx(o,human,aquariumSale?name+' · 판매':name,reward,extra,!aquariumSale&&fresh);
+ playCatchFx(o,human,aquariumSale?name+' · 판매':name,reward,!!extra,!aquariumSale&&fresh);
  if(window.octoSidekicksCatch)window.octoSidekicksCatch(time,{rare:!!(fresh||extra||human||(o.sp&&['EPIC','LEGEND','MYTHIC'].indexOf(o.sp.rarity)>=0))});
- triggerRodRecoil(time);
- hook=null;
- // Keep every non-caught animal and its movement state across casts.
+ triggerRodRecoil(time);hook=null;
  if(human)hum=hum.filter(function(h){return h!==o});
- else fish=fish.filter(function(f){return f!==o});
+ else fish=fish.filter(function(f){return f!==o&&f!==extra});
  $('hintTitle').textContent='잡은 생물이 문어 입속으로 들어가는 중';
  $('hint').textContent='미끼가 잠겨 멈추면, 미끼를 직접 잡아 드래그하세요.';
 }
@@ -3446,7 +3553,7 @@ function playerOctoPose(now){
   // gape by ~63% of ascent and holds while the fish struggles near her mouth.
   var base=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-evolutionPassive(0)*.08);
   var duration=hook.travelDuration||Math.max(.56,
-   base*(1-gearPower('rod')*.035-gearPower('helper')*.012));
+   base*(1-gearPower('rod')*.035-helperReelReduction()));
   var target=hook.willEscape?(hook.escapeAt||.88):1;
   var ascent=clamp((hook.elapsed||0)/Math.max(.10,duration*target),0,1);
   var opening=clamp((ascent-.045)/.58,0,1);
@@ -4418,7 +4525,7 @@ function tick(stamp){
   if(view==='fish'&&!introEntrance.active&&hook){
     hook.elapsed+=dt;
     var baseDuration=hook.kind==='human'?(isBossHumanId(hook.obj.id)?2.5:1.85):(1.10-evolutionPassive(0)*.08);
-    var duration=Math.max(.56,baseDuration*(1-gearPower('rod')*.035-gearPower('helper')*.012));
+    var duration=Math.max(.56,baseDuration*(1-gearPower('rod')*.035-helperReelReduction()));
     var o=hook.obj,p=clamp(hook.elapsed/duration,0,1);
     hook.travelDuration=duration;
     updateReelHaptics(hook,hook.willEscape?clamp(p/(hook.escapeAt||.88),0,1):p);
@@ -4473,6 +4580,7 @@ function tick(stamp){
    if(view==='fish'&&introEntrance.active)ctx.translate(introEntrance.offset,0);
    ctx.translate(0,PLAYER_STAGE_DROP);
    if(window.drawOctopusSidekicks)window.drawOctopusSidekicks(ctx,time,octo);
+   if(view==='fish')drawEquippedHelper();
    drawOcto(time);drawRod(time);
    ctx.restore();
   }
@@ -4537,16 +4645,8 @@ function tick(stamp){
    else if(hook.elapsed>=duration)success();
   }
  }
- if(view==='fish'&&gearPower('helper')>0){
-  helperIncomeTimer+=dt;
-  if(helperIncomeTimer>=35){
-   helperIncomeTimer-=35;var coins=Math.max(1,Math.floor(gearPower('helper')*3.5));
-   save.coins+=coins;persist();updateStats();
-     // The existing, behind-player sprite celebrates the real support payout.
-     if(window.octoSidekicksSupport)window.octoSidekicksSupport(time,gearPower('helper'));
-     announce('🐙','응원단 지원','진주 +'+coins);playFoley('helperIncome',.72);
-  }
- }
+ updateHelperSupport(dt);
+ if(view==='fish')drawNetCatchFx();else netCatchFx=null;
  /* Old outlined bubble renderer removed in favor of independent bitmap atlas. */
  particleFrame(dt);
  drawCatchFx(dt);drawEscapeFx(dt);drawGroggyFx(dt);
@@ -4804,7 +4904,7 @@ function paintHumanCatchThumbs(){
   if(crop)paintHumanUiThumb(canvas,crop,false);
  });
 }
-function catchShowcaseCard(item,fever,index){
+function catchShowcaseCard(item,fever,index,netSequence){
  var name=escapeHtml(item.name),size=escapeHtml(item.size||'중형');
  var source=item.sp?(item.sp.specialCreature?'./assets/special-creatures/'+encodeURIComponent(item.sp.id)+'.png?v=20261108-s001':'./assets/fish/individual/'+encodeURIComponent(item.sp.id)+'.png?v=20261106-fish304'):'';
  if(item.sp&&window.HumanFishingArt&&window.HumanFishingArt.sourceFor)source=window.HumanFishingArt.sourceFor(item.sp.id);
@@ -4813,12 +4913,12 @@ function catchShowcaseCard(item,fever,index){
  var tag=item.fresh?'<span class="catch-card-new">NEW</span>':'';
  var extra=item.quantity>1?' <b>×'+Math.floor(item.quantity)+'</b>':'';
  var sale=item.forSale?' · 판매':'';
- var delay=fever?(index*.52).toFixed(2):'0';
- return '<div class="catch-card'+(fever?' fever':'')+
+ var delay=fever?(index*.52).toFixed(2):netSequence?(index*1.40).toFixed(2):'0';
+ return '<div class="catch-card'+(fever?' fever':netSequence?' net-sequence':'')+
   '" style="animation-delay:'+delay+'s;z-index:'+index+'">'+
   '<div class="catch-card-thumb">'+thumb+'</div>'+
   '<div class="catch-card-info"><div class="catch-card-kicker">'+
-  '<span>CAPTURED</span>'+tag+'</div><div class="catch-card-title">'+
+  (item.netBonus?'<span class="catch-card-net">NET +1</span>':'<span>CAPTURED</span>')+tag+'</div><div class="catch-card-title">'+
   '<strong>'+name+'</strong></div><div class="catch-card-size">'+
   '<span class="size-label">SIZE</span> <b>'+size+'</b>'+extra+sale+
   '</div></div></div>';
@@ -4885,11 +4985,13 @@ function showCatchShowcase(items,fever){
   return;
  }
  catchShowcaseSequence=null;
- catchShowcaseActiveFever=!!fever;
- // Each Fever prize gets a complete 0.85s display, staggered by 0.52s.
+ var netSequence=!fever&&shown.some(function(item){return item.netBonus});
+ catchShowcaseActiveFever=!!fever||netSequence;
+ // Each real net award is displayed sequentially; preserve Fever timing.
  catchShowcaseExpiresAt=time+(fever?(shown.length-1)*.52+.85:2.35);
+ if(netSequence)catchShowcaseExpiresAt=time+shown.length*1.40;
  root.innerHTML=shown.map(function(item,i){
-  return catchShowcaseCard(item,!!fever,i);
+  return catchShowcaseCard(item,!!fever,i,netSequence);
  }).join('');
  paintHumanCatchThumbs();
  if(fever){
@@ -5038,7 +5140,7 @@ function recordFeverCapture(qty){
  var gained=Math.max(1,Math.floor(Number(qty)||1)),special=baitTrait();
  // The forbidden bait adds one earned Fever charge every few catches.
  if(special.type==='feverCharge'&&save.catches>0&&
-    save.catches%special.chargeEvery===0)gained++;
+    Math.floor(save.catches/special.chargeEvery)>Math.floor(Math.max(0,save.catches-gained)/special.chargeEvery))gained++;
  save.fever.count=Math.min(6,save.fever.count+gained);
  save.fever.total+=gained;
  var gear=selectedGear('octopus'),lv=gearLevel('octopus',gear.id),q=octoStats(gear.tier,lv);
@@ -7158,7 +7260,7 @@ function activateOctoFever(){
   // join the visible pull-up, then visibly break away at the player's mouth
   // if their resistance roll fails. No unpaid fish enters the inventory.
   if(!captured&&!feverLiftResistantFish(f.sp))return;
-  var n=captured?1+(net>0&&Math.random()<Math.min(.7,net*.035)?1:0):1;
+  var n=1; // Every Fever award corresponds to one actual swimmer.
   var freshCatch=captured&&!aquariumFishingActive&&!save.owned[f.sp.id];
   if(captured){
    // Aquarium catches pay money only; unsuccessful pulls pay nothing.
@@ -7204,7 +7306,7 @@ function activateOctoFever(){
  spawnParticles(center.x,center.y,52,'gold');ripple(center.x,center.y);
  var swallowSpacing=0, suctionEnd=1.05;
  feverFx={
-  x:center.x,y:center.y,radius:v.radius,tier:g.tier,color:g.color,
+  x:center.x,y:center.y,radius:v.radius,tier:g.tier,color:g.color,gearId:g.id,
   caught:targets,resisted:resisted,coins:coins,elapsed:0,
   snapSoundPlayed:false,lastBubbleSound:-10,lastPumpSoundStep:-1,
   suctionEnd:suctionEnd,reelStart:suctionEnd+.32,
@@ -7441,8 +7543,16 @@ function drawFeverFx(dt){
  ctx.globalAlpha=Math.max(0,1-p*.85);
  ctx.textAlign='center';ctx.shadowColor='#021820';ctx.shadowBlur=7;
  ctx.font='900 26px system-ui';ctx.fillStyle='#ffe8a1';
+ var badge=fx.gearId&&gearVisualImage('octopus',fx.gearId);
  var label=fx.caught.some(function(z){return z.human})?' · HUMAN':'';
- ctx.fillText('OCTO FEVER'+label,fx.x,Math.max(230,fx.y-115)-35*Math.min(1,p*2));
+ var title='OCTO FEVER'+label,titleY=Math.max(230,fx.y-115)-35*Math.min(1,p*2);
+ if(badge&&badge.ready){
+  var measured=ctx.measureText(title),half=(measured&&measured.width||title.length*16)/2;
+  var bx=fx.x-half-60;
+  if(bx<12)bx=fx.x+half+12;
+  ctx.drawImage(badge,clamp(bx,12,W-60),titleY-35,48,48);
+ }
+ ctx.fillText(title,fx.x,titleY);
  ctx.font='900 17px system-ui';ctx.fillStyle='#f6ffea';
  var confirmed=fx.caught.filter(function(z){return !z.willEscape}).length;
  ctx.fillText(fx.caught.length+' LIFT · '+confirmed+' CATCH · '+fx.resisted+' RESIST · ◈ '+fx.coins,
@@ -7861,6 +7971,7 @@ buildFish();buildHum();
 updateStats();setMode('fish');
 // Queue every deferred action before opening the resource gate.
 loadRemainingPlayerAtlases();
+warmGearArt();
 if(window.octoSidekicksStartFullLoad)window.octoSidekicksStartFullLoad();
 if(window.HumanFishingArt)window.HumanFishingArt.primeHabitat(zone,species);
 function beginLoadedGame(){

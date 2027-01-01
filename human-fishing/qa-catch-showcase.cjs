@@ -148,8 +148,10 @@ assert.match(source,/feverFx\.caught\.filter\(function\(c\)\{return !c\.willEsca
  'Resisted escaping fish must be absent from victory cards');
 assert.match(source,/showCatchShowcase\(prizes,true\)/,
  'Fever cards must be scheduled at the protagonist mouth, not at cast start');
-assert.match(source,/showCatchShowcase\(\[human\?catchShowcaseHuman/,
- 'Regular single catch must show showcase at the swallow-success moment');
+assert.match(source,/var prizes=\[human\?catchShowcaseHuman/,
+ 'Regular catch keeps its primary actual species in the prize list');
+assert.match(source,/showCatchShowcase\(prizes,false\)/,
+ 'Regular and actual net bonus catches show at swallow-success');
 assert.doesNotMatch(root.innerHTML,/data:image\/svg\+xml|<svg/,
  'No vector or generated image substituted for original PNG art');
 

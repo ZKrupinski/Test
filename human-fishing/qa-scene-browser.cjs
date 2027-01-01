@@ -2,6 +2,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const gearGrowthQA=require('./qa-gear-growth-browser.cjs');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+decodeURIComponent(url.pathname));
@@ -46,6 +47,7 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   x:h.x,y:h.y,laneX:h.swimLaneX,laneY:h.swimLaneY,
   anim:h.swimAnimationClock,mode:h.swimMode}))
 })};
+${gearGrowthQA.bridge}
 })();\n</script>`));
   }
   const type={'.html':'text/html','.js':'application/javascript','.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.ogg':'audio/ogg','.mp3':'audio/mpeg'}[path.extname(file)]||'application/octet-stream';
@@ -333,6 +335,7 @@ exhibit:()=>({active:aquariumFishingActive,preserve:aquariumPreserveReturn,
   assert.equal(await page.locator('.aqua-group:visible .slot:visible').count(),await page.locator('.aqua-group:visible .slot').count());
   assert.equal(await page.locator('.ui-pager').count(),0);
   console.log('PASS mobile menu polish: compact corner icons, all shop merchandise displayed, purchase/equip, continuous codex and aquarium lists');
+  await gearGrowthQA.verify(page,ready,panelFits);
   assert.deepEqual(errors,[]);
   console.log('PASS browser: delayed stage holds simulation/input, automatic 503 recovery with hidden button, all thumbnails ready, aquarium/gear, 12 habitats, portrait layout');
  }finally{await browser.close();server.close();}
