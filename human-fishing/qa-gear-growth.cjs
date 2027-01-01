@@ -84,15 +84,39 @@ c.time=203.26;c.advanceNetCatchFx();assert.equal(c.netCatchFx.actor.ecoId,124);a
 c.view='shop';c.advanceNetCatchFx();assert.equal(c.netCatchFx,null);assert.equal(c.netCatchQueue.length,0);
 c.view='fish';
 // Bounded visual swim pitch, mirrored heading, stationary easing and caps.
-vm.runInContext(section('function updateFishSwimPitch(f,dx,dy,dt){','function updateEcosystem(dt){'),c);
+vm.runInContext(section('function updateFishSwimPitch(f,dx,dy,dt,visibleFacing){','function updateEcosystem(dt){'),c);
 vm.runInContext(section('function fishRenderAngle(a,pose,sourceFacing){','function drawFishStripWarp'),c);
 const angled={};for(let j=0;j<50;j++)c.updateFishSwimPitch(angled,.6,.3,.02);
 assert(angled._hfSwimPitch>.10&&angled._hfSwimPitch<=.20944);
 for(const face of [-1,1])for(const source of [-1,1])assert.equal(Math.sign(c.fishRenderAngle(angled,{sx:face/source,tilt:0},source)),face);
-for(let j=0;j<50;j++)c.updateFishSwimPitch(angled,-.6,-.3,.02);assert(angled._hfSwimPitch<-.10);
+for(let j=0;j<50;j++)c.updateFishSwimPitch(angled,-.6,-.3,.02,-1);assert(angled._hfSwimPitch<-.10);
 assert.equal(Math.sign(c.fishRenderAngle(angled,{sx:-1,tilt:0},1)),1);
 for(let j=0;j<80;j++)c.updateFishSwimPitch(angled,0,0,.02);assert(Math.abs(angled._hfSwimPitch)<.001);
 assert(Math.abs(c.fishRenderAngle({_hfSwimPitch:.20944},{sx:1,tilt:.045},1))<=.20944);
 assert.equal(c.fishRenderAngle({_hfSwimPitch:.2,spriteAction:'hooked'},{sx:1,tilt:0},1),0);
+// Both visible headings and slopes; forward remains 12 degrees, while
+// tail-first travel damps (no discontinuity) into a 2-degree drift.
+for(const face of [-1,1])for(const vertical of [-1,1]){
+ const swimmer={dir:-face,_hfFacing:-face,_hfSwimPitch:0};
+ c.fishRenderAngle(swimmer,{sx:face,tilt:0},1);
+ assert.equal(swimmer._hfVisualFacing,face); // not stale AI target
+ for(let j=0;j<50;j++)c.updateFishSwimPitch(swimmer,face*.6,vertical*.6,.02);
+ assert(Math.abs(swimmer._hfSwimPitch)>.19);
+ const forward=swimmer._hfSwimPitch;
+ c.updateFishSwimPitch(swimmer,-face*.6,vertical*.6,.02);
+ assert(Math.abs(swimmer._hfSwimPitch)>.12&&Math.abs(swimmer._hfSwimPitch)<Math.abs(forward));
+ for(let j=0;j<80;j++)c.updateFishSwimPitch(swimmer,-face*.6,vertical*.6,.02);
+ assert(Math.abs(swimmer._hfSwimPitch)>.032&&Math.abs(swimmer._hfSwimPitch)<.035);
+ assert.equal(Math.sign(c.fishRenderAngle(swimmer,{sx:face,tilt:0},1)),face*vertical);
+ // Actual aquarium yaw takes precedence over its desired direction.
+ const exhibit={dir:-face,_hfVisualFacing:-face};
+ for(let j=0;j<50;j++)c.updateFishSwimPitch(exhibit,-face*.6,vertical*.6,.02,face);
+ assert(Math.abs(exhibit._hfSwimPitch)<.035);
+ const verticalOnly={dir:face};
+ for(let j=0;j<50;j++)c.updateFishSwimPitch(verticalOnly,0,vertical*.6,.02);
+ assert(Math.abs(verticalOnly._hfSwimPitch)>.19);
+ for(let j=0;j<50;j++)c.updateFishSwimPitch(swimmer,face*.6,vertical*.6,.02);
+ assert(Math.abs(swimmer._hfSwimPitch)>.19);
+}
 let fever=section('function activateOctoFever(){','// Keep line attached to stationary suction bait');assert.match(fever,/var n=1;/);assert.doesNotMatch(fever,/captured\?1\+\(net/);
 console.log('PASS gear growth: stable IDs/legacy ranks, roles/caps, actual net actor, absent candidate, roll failure, boss singular, aquarium sale, active-only helper, 18 WebP art, Fever singular.');

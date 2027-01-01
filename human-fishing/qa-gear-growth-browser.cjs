@@ -40,7 +40,9 @@ tick=function(stamp){
  }
  if(gearQaPitchMode){
   var pitch=gearQaPitchStatus();
-  if(pitch.length===4&&pitch.every(f=>Math.sign(f.angle)===f.expect&&Math.abs(f.angle)>.035&&Math.abs(f.angle)<=.20945&&f.mouth)&&!gearQaFrames['pitch-'+gearQaPitchMode])
+  if(pitch.length===4&&pitch.every(f=>Math.sign(f.angle)===f.expect&&f.mouth&&
+    (gearQaPitchMode.startsWith('reverse-')?f.reverse&&Math.abs(f.angle)>.004&&Math.abs(f.angle)<.037:
+     Math.abs(f.angle)>.035&&Math.abs(f.angle)<=.20945))&&!gearQaFrames['pitch-'+gearQaPitchMode])
    gearQaFrames['pitch-'+gearQaPitchMode]=canvas.toDataURL('image/png');
  }
  if(helperSupportFx&&time-helperSupportFx.start>=.12&&time-helperSupportFx.start<.70&&!gearQaFrames.helper)
@@ -101,7 +103,8 @@ function gearQaFever(){
 }
 function gearQaPitch(mode){
  gearQaPrepare();gearQaPitchMode=mode;
- var exhibit=mode==='exhibit',known=exhibit||mode==='aquarium'?aquariumKnownSpecies():gearQaEligible();
+ var reverse=mode.startsWith('reverse-'),baseMode=mode.replace('reverse-',''),
+  exhibit=baseMode==='exhibit',known=exhibit||baseMode==='aquarium'?aquariumKnownSpecies():gearQaEligible();
  if(!known.length)throw Error('no real fish to pitch');
  if(exhibit){
   aquariumEnsureFish(time);
@@ -123,7 +126,15 @@ function gearQaPitch(mode){
    var a=gearQaFish(known[i%known.length],180+i*280,i%2?510:410);
    a.dir=dir;a.vx=dir*30;a.vy=vertical*14;a.speed=32;a.homeY=a.y+vertical*64;
    a.swimAmp=0;a.nextTurn=eco.t+100;a.nextDart=eco.t+100;a.swimMode='cruise';a._hfFacing=dir;a._hfTarget=dir;a._hfSwimPitch=0;
-   a.aquariumResident=mode==='aquarium';a.qaExpect=vertical*dir;list.push(a);
+   a.aquariumResident=baseMode==='aquarium';a.qaExpect=vertical*dir;
+   if(reverse){
+    // Seed ordinary panic, NOT missed-catch burst: direction remains the
+    // original head while existing ecosystem velocities retreat tail-first.
+    a.panicUntil=eco.t+5;a.fleeBurstUntil=0;
+    a.fearX=a.x+dir*110;a.fearY=a.y-vertical*90;
+    a.vx=-dir*50;a.vy=vertical*22;a._hfSwimPitch=vertical*.18;
+   }
+   list.push(a);
   }
   gearQaPitchActors=list;fish=list.slice();hum=[];bob.x=640;bob.y=310;
  }
@@ -131,6 +142,14 @@ function gearQaPitch(mode){
 function gearQaPitchStatus(){
  return gearQaPitchActors.map(function(a){
   if(gearQaPitchMode==='exhibit')return {angle:fishRenderAngle(a,{sx:-aquariumTurnScale(a,time),tilt:0},1),expect:a.qaExpect,mouth:true,id:a.sp.id};
+  if(gearQaPitchMode.startsWith('reverse-')){
+   var image=fishSprite(a.sp),source=image&&image._hfFacingRight?1:-1;
+   var pose=fishMotionPose(a,time,source,fishMotionSettings(a.sp));
+   var heading=pose.sx*source;
+   return {angle:fishRenderAngle(a,pose,source),expect:a.qaExpect,id:a.sp.id,
+    reverse:Math.abs(heading)>.6&&heading*a.vx< -6,
+    mouth:!fishMouthWeakspot(a,time)&&fishBodyContact(a,{x:a.x,y:a.y})};
+  }
   var m=fishMouthWeakspot(a,time);
   return {angle:m?m.angle:0,expect:a.qaExpect,id:a.sp.id,mouth:!!m&&fishMouthOverlapsLure(a,{x:m.x,y:m.y},time)};
  });
@@ -270,10 +289,11 @@ async function verify(page,ready,panelFits){
   await page.evaluate(m=>window.__gearQA.pitch(m),mode);
   await page.waitForFunction(m=>!!window.__gearQA.frame('pitch-'+m),mode,{timeout:15000});
   await snapWorld('pitch-'+mode);await snap('pitch-'+mode+'-viewport');
+  console.log('PASS live fish pitch',mode,JSON.stringify(await page.evaluate(()=>window.__gearQA.pitchStatus())));
  }
- await page.setViewportSize({width:844,height:390});await pitchProof('normal');
+ await page.setViewportSize({width:844,height:390});await pitchProof('normal');await pitchProof('reverse-normal');
  await page.click('#navTank');await ready();if(await page.locator('#aquaSaleReceipt.visible').count())await page.click('#aquaSaleClose');await page.click('#aquaPlay');await ready();
- await page.setViewportSize({width:1536,height:864});await pitchProof('aquarium');
+ await page.setViewportSize({width:1536,height:864});await pitchProof('aquarium');await pitchProof('reverse-aquarium');
  await page.click('#aquaPlay');await ready();if(await page.locator('#aquaSaleReceipt.visible').count())await page.click('#aquaSaleClose');await pitchProof('exhibit');
  console.log('PASS gear browser: 18 bitmaps, two real net catches, absent candidate, singular boss and Fever, active-only helper, correct gear art/tier, legacy saves and compact menus',JSON.stringify({netDraw,helperDraw,fever,paid:active.payout}));
 }

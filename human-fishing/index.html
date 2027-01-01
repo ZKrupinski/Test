@@ -1541,9 +1541,12 @@ function fishMotionPose(a,now,sourceFacing,settings){
 }
 // Pitch follows each swimmer's measured vertical travel.
 function fishRenderAngle(a,pose,sourceFacing){
- var turn=Number(pose.tilt)||0;
+ var turn=Number(pose.tilt)||0,heading=pose.sx*sourceFacing;
+ // Record the actually drawn head, including the middle of a U-turn.
+ // Do not change its direction or use this cosmetic field in steering.
+ if(!a.spriteAction&&Math.abs(heading)>=.60)a._hfVisualFacing=heading>0?1:-1;
  if(a.spriteAction||!Number.isFinite(a._hfSwimPitch))return turn;
- return clamp(turn+a._hfSwimPitch*clamp(pose.sx*sourceFacing,-1,1),-.20944,.20944);
+ return clamp(turn+a._hfSwimPitch*clamp(heading,-1,1),-.20944,.20944);
 }
 function drawFishStripWarp(g,image,w,h,now,phase,settings,pose,action,forcedBoost){
  if(!fishMotionGlobal.enabled){g.drawImage(image,-w/2,-h/2,w,h);return}
@@ -2253,7 +2256,7 @@ function aquariumUpdateFish(now){
   a.x+=a.dir*a.speed*dt*(wriggling?1.15:1)*turnMovement;
   a.y=clamp(a.baseY+Math.sin(now*(.55+(a.phase%3)*.08)+a.phase)*12,
    WATER_SURFACE_Y+54,633);
-  updateFishSwimPitch(a,a.x-pitchX,a.y-pitchY,dt);
+  updateFishSwimPitch(a,a.x-pitchX,a.y-pitchY,dt,-aquariumTurnScale(a,now));
   return a.x>=-190&&a.x<=W+190;
  });
  aquariumEnsureFish(now);
@@ -6218,14 +6221,23 @@ function humanSwimStep(person,dt,now,bait,exhibit){
  person.swimAnimationClock+=dt*animationRate;
 }
 // End shared human AI.
-// Display-only: measure actual translated movement after constraints,
-// damp near-stationary drift and ease toward a limited 12-degree slope.
-function updateFishSwimPitch(f,dx,dy,dt){
+// Display-only: follow actual translated movement after constraints.
+// Forward swim retains the 12-degree slope; drift tail-first almost flat
+// (up to 2 degrees). Ease into/out of it without snapping or changing AI.
+function updateFishSwimPitch(f,dx,dy,dt,visibleFacing){
  if(!f||!Number.isFinite(dt)||dt<=0)return;
  var speed=Math.hypot(dx,dy)/dt,weight=clamp((speed-4)/18,0,1);
+ var face=Math.abs(visibleFacing)>=.60?Math.sign(visibleFacing):
+  f._hfVisualFacing===1||f._hfVisualFacing===-1?f._hfVisualFacing:
+  f._hfFacing===1||f._hfFacing===-1?f._hfFacing:
+  f.dir===1||f.dir===-1?f.dir:0;
+ // Blend softly through near-zero horizontal travel; pure vertical and
+ // stationary bobbing are not treated as swimming backwards.
+ var reverse=clamp((-dx/dt*face-1)/7,0,1);
  var target=clamp(Math.atan2(dy,Math.max(Math.abs(dx),.01))*.70,-.20944,.20944)*weight;
+ target*=1-reverse*5/6;
  var old=Number.isFinite(f._hfSwimPitch)?f._hfSwimPitch:0;
- f._hfSwimPitch=clamp(old+(target-old)*(1-Math.exp(-dt*7)),-.20944,.20944);
+ f._hfSwimPitch=clamp(old+(target-old)*(1-Math.exp(-dt*(7+4*reverse))),-.20944,.20944);
 }
 function updateEcosystem(dt){
  if(view!=='fish')return;
