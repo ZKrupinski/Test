@@ -39,27 +39,48 @@ save.fever.ready=true;assert.equal(c.helperFeverCharge(),0);save.fever.ready=fal
 save.gearEquipped.helper='drone';assert.equal(c.helperNetChance({chance:0}),0);assert.equal(c.helperNetChance({chance:.76}),.78);assert(c.helperNetChance({chance:.4})>.4);
 for(const [cat,list] of Object.entries(ids))for(const id of list){const bytes=fs.readFileSync(path.join(__dirname,'assets','gear',cat+'-'+id+'.webp'));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');}
 for(const [category,list] of [['helper-gear',ids.helper.slice(1)],['lure-gear',ids.octopus.slice(1)]])for(const id of list){const bytes=fs.readFileSync(path.join(__dirname,'assets','octopus',category,id+'.webp'));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');}
-// Net excursion follows the actual reserved actor; no visual-only effect
-// changes the odds/reward, and cancellation never leaves the helper absent.
+// Rigid net excursion: handle stays on tentacle; the actual fish remains
+// at origin until scoop contact, inside mesh through hero mouth.
 c.PLAYER_STAGE_DROP=46;c.castEasing=p=>{p=Math.max(0,Math.min(1,p));return p*p*(3-2*p)};c.mix=(a,b,p)=>a+(b-a)*p;c.mouthPos=()=>({x:500,y:140});
-vm.runInContext(section('function swallowPoint(sx,sy,mouth,p){','function drawSwallowCreature'),c);
 c.clearNetCatchFx();c.time=200;c.view='fish';
 const actual=f('F013',690,470,'COMMON','MEDIUM');actual.ecoId=123;
 c.beginNetCatchFx(actual,{id:'gold'});const first=c.netCatchFx;
 assert.equal(first.actor.ecoId,123);assert.equal(first.actor.sp,actual.sp);
-let p=c.netCatchPose(first,.05);assert.equal(p.stage,'anticipate');assert.equal(p.x,260);assert(!p.carry&&p.held);assert(Math.hypot(p.netX-p.x,p.netY-p.y)<100);
-p=c.netCatchPose(first,.45);assert.equal(p.stage,'dive');assert(p.x>260&&!p.carry&&p.held);
-p=c.netCatchPose(first,.91);assert.equal(p.stage,'capture');assert(p.carry);assert.equal(p.fishX,690);assert.equal(p.fishY,470);
-const preContact=c.netCatchPose(first,.779999),endDive=c.netCatchPose(first,.78),startRet=c.netCatchPose(first,1.02);
-assert(Math.hypot(preContact.netX-endDive.netX,preContact.netY-endDive.netY)<.01,'Held net meets the actual fish without a pop');
-assert(Math.hypot(endDive.x-startRet.x,endDive.y-startRet.y)<1e-8);
-p=c.netCatchPose(first,1.34);assert.equal(p.stage,'return');assert(p.carry);assert(p.y<endDive.y&&p.y>241);
-const endRet=c.netCatchPose(first,1.699999),deliver=c.netCatchPose(first,1.70);
-assert(Math.hypot(endRet.netX-deliver.netX,endRet.netY-deliver.netY)<.01,'Carry-to-toss must be continuous');
-assert.equal(deliver.stage,'deliver');assert.equal(deliver.x,260);assert(!deliver.carry&&!deliver.held);
-p=c.netCatchPose(first,2.13);assert(Math.hypot(p.fishX-500,p.fishY-140)<2&&p.fishScale<.2);
+function nearNum(a,b,e=.01){return Math.abs(a-b)<e}
+for(const fx of [first,{...first,x:1210,side:-1},{...first,x:670,y:660}]){
+ const at=t=>c.netCatchPose(fx,t);
+ for(let t=.02;t<3.25;t+=.025){
+  const p=at(t),d=154*.45*p.opening*fx.side,e=154*.44*p.opening,cs=Math.cos(p.netAngle),sn=Math.sin(p.netAngle);
+  assert(nearNum(p.netX+d*cs-e*sn,p.gripX)&&nearNum(p.netY+d*sn+e*cs,p.gripY),'Net handle pivot stays at tentacle');
+  assert(p.held);
+  if(t<1.36)assert(!p.carry&&p.fishVisible&&nearNum(p.fishX,fx.x)&&nearNum(p.fishY,fx.y));
+  if(t>=1.36&&t<2.70)assert(p.carry&&p.fishVisible&&nearNum(p.fishX,p.netX)&&nearNum(p.fishY,p.netY));
+  if(t<2.38)assert.equal(p.fishScale,1,'Never shrink fish underwater');
+  if(t>=2.70)assert(!p.fishVisible&&!p.carry,'Fish disappears only after mouth transfer');
+ }
+ const down=at(1.039999),contact=at(1.36),up=at(1.679999);
+ assert.equal(down.stage,'windup');assert.equal(contact.stage,'capture');assert.equal(up.stage,'capture');
+ assert(nearNum(contact.netX,fx.x)&&nearNum(contact.netY,fx.y),'Rigid opening crosses actual fish');
+ assert(Math.abs(up.netAngle-down.netAngle)>2.05,'Scoop swings about 120 degrees');
+ for(const boundary of [.12,.78,1.04,1.36,1.68,2.38,2.70]){
+  const before=at(boundary-1e-6),after=at(boundary+1e-6);
+  assert(Math.hypot(before.netX-after.netX,before.netY-after.netY)<.01,'Continuous net at '+boundary);
+  assert(Math.hypot(before.x-after.x,before.y-after.y)<.01,'Continuous helper at '+boundary);
+ }
+ const delivery=at(2.5),swallowed=at(2.6999),retreat=at(3.2499);
+ assert.equal(delivery.stage,'deliver');assert(delivery.carry&&delivery.fishVisible&&nearNum(delivery.fishX,500)&&nearNum(delivery.fishY,140));
+ assert(swallowed.fishScale<.03&&nearNum(swallowed.fishX,500)&&nearNum(swallowed.fishY,140));
+ assert.equal(retreat.stage,'retreat');assert(nearNum(retreat.x,260)&&!retreat.fishVisible&&retreat.netAlpha<.01);
+}
+const splashes=[];c.waterFx={emit(...args){splashes.push(args)}};
+for(const fx of [first,{...first,x:1210,side:-1}]){
+ splashes.length=0;fx.diveSplash=false;fx.returnSplash=false;fx.lastSurface=null;
+ for(let t=.02;t<3.25;t+=.02){c.time=200+t;c.observeNetSurface(fx,c.netCatchPose(fx,t))}
+ assert.equal(splashes.length,2);assert.equal(splashes[0][0],'entry');assert.equal(splashes[1][0],'exit');
+ for(const event of splashes){assert.equal(event[2],293);assert.equal(event[4],293);assert.equal(event[5].channel,'helperNet');assert.equal(event[5].scale,1.45);assert(event[1]>0&&event[1]<1280)}
+}
 const next=f('F014',760,540);next.ecoId=124;c.time=200.4;c.beginNetCatchFx(next,{id:'gold'});assert.equal(c.netCatchQueue.length,1);assert.equal(c.netCatchFx.actor.ecoId,123);
-c.time=202.15;c.advanceNetCatchFx();assert.equal(c.netCatchFx.actor.ecoId,124);assert.equal(c.netCatchFx.start,c.time);
+c.time=203.26;c.advanceNetCatchFx();assert.equal(c.netCatchFx.actor.ecoId,124);assert.equal(c.netCatchFx.start,c.time);
 c.view='shop';c.advanceNetCatchFx();assert.equal(c.netCatchFx,null);assert.equal(c.netCatchQueue.length,0);
 c.view='fish';
 // Bounded visual swim pitch, mirrored heading, stationary easing and caps.

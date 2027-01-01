@@ -17,7 +17,7 @@
   [35,35,60,60],[37,37,60,60],[36,36,60,60],[36,39,59,58],
   [40,39,54,56],[37,37,58,58],[37,38,58,58],[38,38,58,58]];
  var images=Object.create(null),preloadPromise=null,ready=false;
- var events=[],air=[],lastUnderwater=null,lastCrossAt=-100;
+ var events=[],air=[],lastUnderwater=null,lastCrossAt=-100,lastHelperCrossAt=-100;
  var PI=Math.PI,currentSpriteAngle=0;
  // Determine the painted current's long axis once, using actual alpha pixels.
  // The source atlas is diagonal. In-game L/R current should be HORIZONTAL,
@@ -122,12 +122,15 @@
   }
   ctx.restore();return true;
  }
- function emit(type,x,y,now,waterY){
+ function emit(type,x,y,now,waterY,options){
   if(!Number.isFinite(x)||!Number.isFinite(y))return;
-  var s={type:type,x:x,y:y,start:Number.isFinite(now)?now:0,waterY:Number.isFinite(waterY)?waterY:293,seed:hash(events.length*19+x+y)};
-  // Crossing event bursts remain distinct from normal release and misses.
-  if((type==='entry'||type==='exit')&&s.start-lastCrossAt<.22)return;
-  if(type==='entry'||type==='exit')lastCrossAt=s.start;
+  var helper=options&&options.channel==='helperNet',crossing=type==='entry'||type==='exit';
+  var scale=helper&&Number.isFinite(options.scale)?Math.max(1,Math.min(1.6,options.scale)):1;
+  var s={type:type,x:x,y:y,start:Number.isFinite(now)?now:0,waterY:Number.isFinite(waterY)?waterY:293,seed:hash(events.length*19+x+y),scale:scale};
+  // The same illustrated crossing sprites are used for both, but a normal
+  // lure splash must not debounce a distinct actual helper/net crossing.
+  if(crossing&&s.start-(helper?lastHelperCrossAt:lastCrossAt)<.22)return;
+  if(crossing){if(helper)lastHelperCrossAt=s.start;else lastCrossAt=s.start;}
   events.push(s);if(events.length>26)events.splice(0,events.length-26);
  }
  function observeLure(now,x,y,waterY,active){
@@ -147,7 +150,7 @@
    var p=clamp01(age/duration),alpha=(1-fade((p-.58)/.42));
    if(kind==='entry'||kind==='exit'||kind==='escape'){
     var line=Number.isFinite(e.waterY)?e.waterY:waterY;
-    var exit=kind==='exit',crossing=kind==='entry'||exit,scale=kind==='escape'?1.22:.5;
+    var exit=kind==='exit',crossing=kind==='entry'||exit,scale=kind==='escape'?1.22:.5*(e.scale||1);
     // Surface bitmap spans waterY-28 .. waterY+44. Lower entry/exit origins
     // into its opaque front band (waterY+20); hold this bottom pivot fixed
     // between sprite frames. Escape feedback retains its previous anchor/size.
@@ -157,17 +160,17 @@
      // Reuse the approved crown in three staggered fans instead of a new atlas.
      for(var wing=-1;wing<=1;wing++){
       var q=clamp01((age-Math.abs(wing)*.055)/.73);
-      var w=.5*(242+76*q)*(wing===0?1:.78),h=.5*142*(wing===0?1:.78);
-      var x=e.x+wing*.5*(20+66*Math.sin(q*PI*.7));
+      var w=scale*(242+76*q)*(wing===0?1:.78),h=scale*142*(wing===0?1:.78);
+      var x=e.x+wing*scale*(20+66*Math.sin(q*PI*.7));
       atlas(ctx,'splash',Math.min(7,Math.floor(q*8)),x,surfaceLine-h*.5,
        w,h,(wing===0?.98:.68)*(1-fade((q-.58)/.42)),0);
      }
      // Existing bubble PNGs become ballistic spray, then fall back to the surface.
      for(var drop=0;drop<10;drop++){
       var seed=e.seed+drop*1.73,t=age,dir=drop%2?-1:1;
-      var dx=e.x+dir*.5*(24+(45+55*hash(seed))*t);
+      var dx=e.x+dir*scale*(24+(45+55*hash(seed))*t);
       var dy=surfaceLine-6-(95+50*hash(seed+2))*t+155*t*t;
-      var ds=.5*(9+9*hash(seed+4));
+      var ds=scale*(9+9*hash(seed+4));
       if(dy+ds<surfaceLine+3)atlas(ctx,'bubbles',drop%16,dx,dy,ds*.72,ds*1.22,.78*alpha,0);
      }
     }else{
@@ -184,7 +187,7 @@
     if(p>.42){
      var r=(p-.42)/.58;
      atlas(ctx,'splash',5+Math.min(2,Math.floor(r*3)),e.x,surfaceLine,
-      (exit?250:154)*(crossing?.5:1)*(1+r*.65),20*(crossing?.5:1),.58*Math.sin(r*PI),0);
+      (exit?250:154)*(crossing?scale:1)*(1+r*.65),20*(crossing?scale:1),.58*Math.sin(r*PI),0);
     }
    }else{
     var d=kind==='fever'?245:kind==='miss'?140:kind==='bite'?114:103;
@@ -249,7 +252,7 @@
   }
   ctx.restore();
  }
- function clear(){events.length=0;lastUnderwater=null;lastCrossAt=-100}
+ function clear(){events.length=0;lastUnderwater=null;lastCrossAt=-100;lastHelperCrossAt=-100}
  var api={version:version,preload:preload,atlas:atlas,ambient:ambient,
   emit:emit,observeLure:observeLure,drawEvents:drawEvents,
   current:current,fever:fever,surface:surface,clear:clear,

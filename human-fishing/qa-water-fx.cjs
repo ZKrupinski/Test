@@ -18,7 +18,7 @@ for(const asset of manifest.assets){
  assert.equal(buf.readUInt32BE(20),asset.height);
  assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),asset.sha256);
 }
-assert.ok(game.includes('water-fx.js?v=20261111-waterfx-current-waterline-opacity-v8'));
+assert.ok(game.includes('water-fx.js?v=20270101-helper-net-crossing'));
 const srcInline=game.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
 assert.ok(srcInline,'Main game script not found');new vm.Script(srcInline);
 assert.ok(game.includes('waterFx.ambient(ctx,time,WATER_SURFACE_Y,W,H)'));
@@ -85,6 +85,23 @@ assert.ok(fx);
   fx.drawEvents(ctx,10+(kind==='entry'?.81:1.01),293,1280,720);
   assert.equal(fx.pendingEvents,0,kind+' animation should finish faster');
  }
+ // Companion crossing uses same bitmap crowns and independent debounce.
+ fx.clear();draws.length=0;fx.emit('entry',320,293,20,293);
+ fx.emit('entry',900,293,20,293,{channel:'helperNet',scale:1.45});
+ fx.emit('entry',900,293,20.05,293,{channel:'helperNet',scale:1.45});
+ assert.equal(fx.pendingEvents,2,'Simultaneous lure/helper crossing both draw once');
+ fx.drawEvents(ctx,20.15,293,1280,720);
+ const distinct=draws.filter(d=>d.args[0].path.includes('water_splash')&&d.args[8]>27);
+ assert.equal(distinct.length,2);const normal=distinct.find(d=>d.x===320),helper=distinct.find(d=>d.x===900);
+ assert(normal&&helper);assert(Math.abs(helper.args[8]/normal.args[8]-1.45)<1e-6);
+ assert(Math.abs(helper.y+helper.args[8]/2-313)<1e-6);
+ fx.clear();draws.length=0;fx.emit('exit',320,293,21,293);
+ fx.emit('exit',900,293,21,293,{channel:'helperNet',scale:1.45});
+ fx.drawEvents(ctx,21.15,293,1280,720);
+ const fans=draws.filter(d=>d.args[0].path.includes('water_splash')&&d.args[8]>27);
+ assert.equal(fans.length,6);assert.equal(fans.filter(d=>d.x>600).length,3);
+ assert(fans.every(d=>Math.abs(d.y+d.args[8]/2-313)<1e-6));
+ fx.clear();
  fx.drawEvents(ctx,12,293,1280,720);assert.equal(fx.pendingEvents,0,'Effects must expire');
  fx.clear();draws.length=0;
  fx.emit('entry',800,293,3.3,293);
