@@ -93,6 +93,15 @@ async function verify(page,ready,panelFits){
   await page.waitForFunction(()=>[...document.querySelectorAll('#shopTiles .gear-bitmap-preview img')].length===6&&[...document.querySelectorAll('#shopTiles .gear-bitmap-preview img')].every(im=>im.complete&&im.naturalWidth===384));
   const art=await page.locator('#shopTiles .inventory-tile').evaluateAll(tiles=>tiles.map(t=>{const im=t.querySelector('img'),r=t.getBoundingClientRect(),b=im.getBoundingClientRect();return {src:im.src,inside:b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1}}));
   assert.equal(new Set(art.map(x=>x.src)).size,6);assert(art.every(a=>a.inside));
+  if(cat==='helper'){
+   const fills=await page.locator('#shopTiles .gear-bitmap-preview img').evaluateAll(images=>images.map(im=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=384;const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0);
+    const rgba=ctx.getImageData(0,0,384,384).data;let left=384,top=384,right=-1,bottom=-1;
+    for(let y=0;y<384;y++)for(let x=0;x<384;x++)if(rgba[(y*384+x)*4+3]){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+    return Math.max(right-left+1,bottom-top+1);
+   }));
+   assert(fills.every(n=>n>=343&&n<=345),'All companion portraits must fill 344px of the 384px card equally: '+fills.join(','));
+  }
   await page.locator('#shopTiles .inventory-tile').last().click();await panelFits('growth last '+cat);await snap('shop-'+cat+'-mobile');
   if(process.env.HF_QA_ARTIFACTS){
    await page.setViewportSize({width:1536,height:864});await panelFits('growth desktop '+cat);await snap('shop-'+cat+'-desktop');
