@@ -1,0 +1,130 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+// Inject only into QA server; production has no test globals.
+const bridge=`
+var gearQaDraws=[],gearQaTarget=null,gearQaResult=null,gearQaOriginalSuccess=success;
+var gearQaDrawImage=ctx.drawImage.bind(ctx);
+ctx.drawImage=function(im,...args){
+ if(im&&typeof im.src==='string'&&im.src.includes('/assets/gear/')){
+  gearQaDraws.push({asset:im.src.split('/').pop().split('?')[0],args:args.slice(),time});
+  if(gearQaDraws.length>800)gearQaDraws.shift();
+ }
+ return gearQaDrawImage(im,...args);
+};
+success=function(){
+ if(!gearQaTarget)return gearQaOriginalSuccess();
+ var rng=Math.random;Math.random=()=>0;
+ try{gearQaOriginalSuccess();gearQaResult={
+  caught:save.catches,coins:save.coins,owned:{...save.owned},human:{...save.human},
+  actors:fish.map(f=>f.ecoId),net:!!netCatchFx,
+  cards:Array.from($('catchShowcase').querySelectorAll('.catch-card')).map(n=>n.textContent)
+ };}finally{Math.random=rng;gearQaTarget=null;}
+};
+function gearQaPrepare(){
+ stopCatchShowcase(true);hideVirtualJoystick();hook=null;cast.active=false;cast.sinkActive=false;
+ lureRecovery.active=false;feverFx=null;catchFx=null;escapeFx=null;octoGroggy=0;netCatchFx=null;captureCue=null;
+ introEntrance.active=false;save.fever.count=0;save.fever.ready=false;drag=false;
+ save.gearOwned.net=['linen','gold'];save.gearEquipped.net='gold';save.gearLevels.net={linen:2,gold:10};
+ save.gearOwned.helper=['crab','shrimp','jelly'];save.gearEquipped.helper='shrimp';save.gearLevels.helper={shrimp:10,jelly:7};
+ save.gearOwned.octopus=['baby','king'];save.gearEquipped.octopus='king';save.gearLevels.octopus={king:5};
+ save.shop.net=2;save.shop.helper=1;persist();updateStats();
+}
+function gearQaFish(sp,x,y){var f=makeWildFish(sp,x,y,1,false,0);f.x=x;f.y=y;f.vx=0;f.vy=0;return f;}
+function gearQaEligible(){return species.filter(sp=>sp.habitat===zone&&!sp.archivedVisualDuplicate&&!sp.specialCreature&&
+ ['COMMON','NORMAL','UNCOMMON'].includes(sp.rarity)&&['SMALL','MEDIUM'].includes(fishVisualProfile(sp).category));}
+function gearQaCatch(kind){
+ gearQaPrepare();var list=gearQaEligible();if(list.length<2)throw Error('need two eligible fish');
+ var main=gearQaFish(list[0],640,465),bonus=gearQaFish(list[1],kind==='no-candidate'?1120:690,470);
+ var outsider=gearQaFish(list[0],1110,560);fish=[main,bonus,outsider];hum=[];bob.x=640;bob.y=465;
+ var target=main,how='fish';if(kind==='boss'){target={id:22,x:640,y:465,vx:1,vy:0,phase:0,size:1.05};hum=[target];how='human'}
+ captureCue={obj:target,kind:how,start:time,until:time+1,x:640,y:465,pose:Object.assign({},target)};
+ gearQaTarget=target;gearQaResult=null;
+ var before={catches:save.catches,coins:save.coins,owned:{...save.owned},human:{...save.human},
+  mainId:list[0].id,bonusId:list[1].id,mainActor:main.ecoId,bonusActor:bonus.ecoId,outsider:outsider.ecoId};
+ var rng=Math.random;Math.random=()=>0;try{release()}finally{Math.random=rng;}
+ if(!hook||hook.obj!==target||hook.willEscape)throw Error('contact-to-release did not create real hook');
+ return before;
+}
+function gearQaFever(){
+ gearQaPrepare();var list=gearQaEligible(),a=gearQaFish(list[0],620,465),b=gearQaFish(list[1],680,480);
+ fish=[a,b];hum=[];bob.x=650;bob.y=470;save.fever.ready=true;var c=save.catches;
+ var rng=Math.random;Math.random=()=>0;try{activateOctoFever()}finally{Math.random=rng;}
+ return {delta:save.catches-c,gear:feverFx.gearId,radius:feverFx.radius,
+  caught:feverFx.caught.map(f=>({id:f.sp.id,quantity:f.quantity,escape:f.willEscape}))};
+}
+window.__gearQA={prepare:gearQaPrepare,catch:gearQaCatch,result:()=>gearQaResult,fever:gearQaFever,draws:()=>gearQaDraws.slice(),
+ helper:(active)=>{gearQaPrepare();helperSupportKey=save.gearEquipped.helper;helperIncomeTimer=34.97;drag=active;return {coins:save.coins,payout:helperGearStats().coins};},
+ helperState:()=>({coins:save.coins,timer:helperIncomeTimer,fx:helperSupportFx&&{coins:helperSupportFx.coins,id:helperSupportFx.id},active:helperFishingActive()}),
+ clearDrag:()=>{drag=false;hideVirtualJoystick();}
+};
+`;
+async function verify(page,ready,panelFits){
+ const snap=async(name)=>{if(process.env.HF_QA_ARTIFACTS)await page.screenshot({path:process.env.HF_QA_ARTIFACTS+'/'+name+'.png'})};
+ // Existing stage selection flow, after optional prior QA.
+ await page.click('#navFish');await ready();await page.click('.zone-card.selected');await ready();
+ await page.setViewportSize({width:844,height:390});
+ await page.evaluate(()=>window.__gearQA.prepare());
+ await page.click('#navGear');await ready();await page.click('#gearToShop');await ready();
+ for(const cat of ['net','helper','octopus']){
+  await page.click('[data-shop-tab="'+cat+'"]');await ready();await panelFits('growth '+cat);
+  await page.waitForFunction(()=>[...document.querySelectorAll('#shopTiles .gear-bitmap-preview img')].length===6&&[...document.querySelectorAll('#shopTiles .gear-bitmap-preview img')].every(im=>im.complete&&im.naturalWidth===384));
+  const art=await page.locator('#shopTiles .inventory-tile').evaluateAll(tiles=>tiles.map(t=>{const im=t.querySelector('img'),r=t.getBoundingClientRect(),b=im.getBoundingClientRect();return {src:im.src,inside:b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1}}));
+  assert.equal(new Set(art.map(x=>x.src)).size,6);assert(art.every(a=>a.inside));
+  await page.locator('#shopTiles .inventory-tile').last().click();await panelFits('growth last '+cat);await snap('shop-'+cat);
+ }
+ await page.click('#closePanel');await ready();
+ const run=async kind=>{
+  const fixture=await page.evaluate(k=>window.__gearQA.catch(k),kind);
+  await page.waitForFunction(()=>window.__gearQA.result()!==null,{},{timeout:20000});return [fixture,await page.evaluate(()=>window.__gearQA.result())];
+ };
+ const [fixture,result]=await run('net');
+ assert.equal(result.caught-fixture.catches,2);assert.equal(result.owned[fixture.mainId],(fixture.owned[fixture.mainId]||0)+1);
+ assert.equal(result.owned[fixture.bonusId],(fixture.owned[fixture.bonusId]||0)+1);
+ assert(!result.actors.includes(fixture.mainActor)&&!result.actors.includes(fixture.bonusActor)&&result.actors.includes(fixture.outsider));
+ assert(result.net&&result.cards.some(x=>x.includes('NET +1')));
+ await page.waitForFunction(()=>window.__gearQA.draws().some(d=>d.asset==='net-gold.webp'));
+ await snap('net-catch');const draws=await page.evaluate(()=>window.__gearQA.draws());
+ const netDraw=draws.find(d=>d.asset==='net-gold.webp'),helperDraw=draws.find(d=>d.asset==='helper-shrimp.webp');
+ assert(netDraw&&netDraw.args[2]===140&&netDraw.args[3]===140);
+ assert(helperDraw&&helperDraw.args[0]===145&&helperDraw.args[2]===62&&helperDraw.args[3]===62);await snap('helper-prop');
+ const [noCandidate,plain]=await run('no-candidate');assert.equal(plain.caught-noCandidate.catches,1);assert(!plain.net&&plain.actors.includes(noCandidate.bonusActor));
+ const [boss,human]=await run('boss');assert.equal(human.caught-boss.catches,1);assert.equal(human.human['22'],(boss.human['22']||0)+1);assert(!human.net&&human.actors.includes(boss.bonusActor));
+ const fever=await page.evaluate(()=>window.__gearQA.fever());assert.equal(fever.delta,2);assert.equal(fever.gear,'king');assert.equal(fever.radius,335);assert(fever.caught.every(f=>f.quantity===1&&!f.escape));
+ await page.waitForFunction(()=>window.__gearQA.draws().some(d=>d.asset==='octopus-king.webp'));await snap('fever-gear');
+ const idle=await page.evaluate(()=>window.__gearQA.helper(false));await page.waitForTimeout(350);
+ const idleState=await page.evaluate(()=>window.__gearQA.helperState());assert.equal(idleState.coins,idle.coins);assert(!idleState.active);assert.equal(idleState.timer,34.97);
+ const active=await page.evaluate(()=>window.__gearQA.helper(true));await page.waitForFunction(v=>window.__gearQA.helperState().coins===v.coins+v.payout,active,{timeout:10000});
+ const support=await page.evaluate(()=>window.__gearQA.helperState());assert.equal(support.fx.coins,active.payout);assert.equal(support.fx.id,'shrimp');await snap('helper-support');await page.evaluate(()=>window.__gearQA.clearDrag());
+ await page.click('#navGear');await ready();await page.click('[data-gear-slot="helper"]');await ready();await panelFits('helper gear');
+ await page.setViewportSize({width:390,height:844});await panelFits('helper portrait');
+ await page.setViewportSize({width:1536,height:864});await panelFits('helper desktop');await snap('helper-equipment-desktop');
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('humanFishingAlpha01')));
+ assert.deepEqual(saved.gearOwned.helper,['crab','shrimp','jelly']);assert.equal(saved.gearLevels.helper.shrimp,10);assert.equal(saved.gearEquipped.helper,'shrimp');assert.equal(saved.shop.net,2);assert.equal(saved.shop.helper,1);
+ console.log('PASS gear browser: 18 bitmaps, two real net catches, absent candidate, singular boss and Fever, active-only helper, correct gear art/tier, legacy saves and compact menus',JSON.stringify({netDraw,helperDraw,fever,paid:active.payout}));
+}
+module.exports={bridge,verify};
+// Fast focused standalone proof for local Chromium; CI also invokes verify()
+// through the full production scene/browser regression suite.
+if(require.main===module)(async()=>{
+ const root=path.resolve(__dirname,'..');
+ const server=http.createServer((req,res)=>{
+  try{const url=new URL(req.url,'http://localhost');let file=path.resolve(root,'.'+decodeURIComponent(url.pathname));
+  if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
+  if(fs.statSync(file).isDirectory())file=path.join(file,'index.html');
+  let data=fs.readFileSync(file);if(file===path.join(__dirname,'index.html'))data=Buffer.from(data.toString().replace('})();\n</script>',bridge+'})();\n</script>'));
+  res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'application/javascript','.png':'image/png','.webp':'image/webp','.ogg':'audio/ogg','.wav':'audio/wav'}[path.extname(file)]||'application/octet-stream'),'Cache-Control':'no-store'}).end(data);
+  }catch(e){res.writeHead(404).end();}
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const {chromium}=require('playwright');
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.HF_CHROMIUM_PATH?{executablePath:process.env.HF_CHROMIUM_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:844,height:390}}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/human-fishing/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!document.querySelector('#bootStart').hidden||document.querySelector('#bootOverlay').hidden,{},{timeout:60000});
+  if(!await page.locator('#bootOverlay').evaluate(el=>el.hidden))await page.click('#bootStart');
+  const ready=()=>page.waitForFunction(()=>document.querySelector('#bootOverlay').hidden&&!window.HumanFishingBoot.busy,{},{timeout:60000});
+  await ready();
+  const fits=async label=>{const result=await page.evaluate(()=>{const p=document.querySelector('#panel'),b=document.querySelector('#panelBody'),r=p.getBoundingClientRect();return {p:p.scrollHeight-p.clientHeight,b:b.scrollHeight-b.clientHeight,ok:[...b.querySelectorAll('button:not([hidden]),input,select')].filter(n=>n.getClientRects().length).every(n=>{const q=n.getBoundingClientRect();return q.left>=r.left-2&&q.right<=r.right+2&&q.top>=r.top-2&&q.bottom<=r.bottom+2})}});assert(result.p<=1&&result.b<=1&&result.ok,label+' '+JSON.stringify(result))};
+  await verify(page,ready,fits);assert.deepEqual(errors,[]);
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
