@@ -7544,9 +7544,15 @@ function drawFeverFx(dt){
  ctx.textAlign='center';ctx.shadowColor='#021820';ctx.shadowBlur=7;
  ctx.font='900 26px system-ui';ctx.fillStyle='#ffe8a1';
  var badge=fx.gearId&&gearVisualImage('octopus',fx.gearId);
- if(badge&&badge.ready)ctx.drawImage(badge,fx.x-21,Math.max(WATER_SURFACE_Y+12,fx.y-162)-35*Math.min(1,p*2),42,42);
  var label=fx.caught.some(function(z){return z.human})?' · HUMAN':'';
- ctx.fillText('OCTO FEVER'+label,fx.x,Math.max(230,fx.y-115)-35*Math.min(1,p*2));
+ var title='OCTO FEVER'+label,titleY=Math.max(230,fx.y-115)-35*Math.min(1,p*2);
+ if(badge&&badge.ready){
+  var measured=ctx.measureText(title),half=(measured&&measured.width||title.length*16)/2;
+  var bx=fx.x-half-60;
+  if(bx<12)bx=fx.x+half+12;
+  ctx.drawImage(badge,clamp(bx,12,W-60),titleY-35,48,48);
+ }
+ ctx.fillText(title,fx.x,titleY);
  ctx.font='900 17px system-ui';ctx.fillStyle='#f6ffea';
  var confirmed=fx.caught.filter(function(z){return !z.willEscape}).length;
  ctx.fillText(fx.caught.length+' LIFT · '+confirmed+' CATCH · '+fx.resisted+' RESIST · ◈ '+fx.coins,
