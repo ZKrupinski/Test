@@ -2678,7 +2678,7 @@ function helperGearStats(g,lv){
 }
 function helperReelReduction(){return helperGearStats().reel}
 var gearArt={};
-function gearBitmapPath(cat,id){return './assets/gear/'+cat+'-'+id+'.webp?v=20270101-gear-growth'}
+function gearBitmapPath(cat,id){return './assets/gear/'+cat+'-'+id+'.webp?v='+(cat==='helper'?'20270101-character':'20270101-gear-growth')}
 function gearVisualImage(cat,id){
  var key=cat+'-'+id;if(gearArt[key])return gearArt[key];if(typeof Image==='undefined')return null;
  var im=new Image();im.ready=false;im.decoding='async';im.onload=function(){im.ready=true};im.onerror=function(){im.ready=false};
