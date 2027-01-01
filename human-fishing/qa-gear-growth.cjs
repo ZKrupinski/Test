@@ -39,5 +39,39 @@ save.fever.ready=true;assert.equal(c.helperFeverCharge(),0);save.fever.ready=fal
 save.gearEquipped.helper='drone';assert.equal(c.helperNetChance({chance:0}),0);assert.equal(c.helperNetChance({chance:.76}),.78);assert(c.helperNetChance({chance:.4})>.4);
 for(const [cat,list] of Object.entries(ids))for(const id of list){const bytes=fs.readFileSync(path.join(__dirname,'assets','gear',cat+'-'+id+'.webp'));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');}
 for(const [category,list] of [['helper-gear',ids.helper.slice(1)],['lure-gear',ids.octopus.slice(1)]])for(const id of list){const bytes=fs.readFileSync(path.join(__dirname,'assets','octopus',category,id+'.webp'));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');}
+// Net excursion follows the actual reserved actor; no visual-only effect
+// changes the odds/reward, and cancellation never leaves the helper absent.
+c.PLAYER_STAGE_DROP=46;c.castEasing=p=>{p=Math.max(0,Math.min(1,p));return p*p*(3-2*p)};c.mix=(a,b,p)=>a+(b-a)*p;c.mouthPos=()=>({x:500,y:140});
+vm.runInContext(section('function swallowPoint(sx,sy,mouth,p){','function drawSwallowCreature'),c);
+c.clearNetCatchFx();c.time=200;c.view='fish';
+const actual=f('F013',690,470,'COMMON','MEDIUM');actual.ecoId=123;
+c.beginNetCatchFx(actual,{id:'gold'});const first=c.netCatchFx;
+assert.equal(first.actor.ecoId,123);assert.equal(first.actor.sp,actual.sp);
+let p=c.netCatchPose(first,.05);assert.equal(p.stage,'anticipate');assert.equal(p.x,260);assert(!p.carry&&p.held);assert(Math.hypot(p.netX-p.x,p.netY-p.y)<100);
+p=c.netCatchPose(first,.45);assert.equal(p.stage,'dive');assert(p.x>260&&!p.carry&&p.held);
+p=c.netCatchPose(first,.91);assert.equal(p.stage,'capture');assert(p.carry);assert.equal(p.fishX,690);assert.equal(p.fishY,470);
+const preContact=c.netCatchPose(first,.779999),endDive=c.netCatchPose(first,.78),startRet=c.netCatchPose(first,1.02);
+assert(Math.hypot(preContact.netX-endDive.netX,preContact.netY-endDive.netY)<.01,'Held net meets the actual fish without a pop');
+assert(Math.hypot(endDive.x-startRet.x,endDive.y-startRet.y)<1e-8);
+p=c.netCatchPose(first,1.34);assert.equal(p.stage,'return');assert(p.carry);assert(p.y<endDive.y&&p.y>241);
+const endRet=c.netCatchPose(first,1.699999),deliver=c.netCatchPose(first,1.70);
+assert(Math.hypot(endRet.netX-deliver.netX,endRet.netY-deliver.netY)<.01,'Carry-to-toss must be continuous');
+assert.equal(deliver.stage,'deliver');assert.equal(deliver.x,260);assert(!deliver.carry&&!deliver.held);
+p=c.netCatchPose(first,2.13);assert(Math.hypot(p.fishX-500,p.fishY-140)<2&&p.fishScale<.2);
+const next=f('F014',760,540);next.ecoId=124;c.time=200.4;c.beginNetCatchFx(next,{id:'gold'});assert.equal(c.netCatchQueue.length,1);assert.equal(c.netCatchFx.actor.ecoId,123);
+c.time=202.15;c.advanceNetCatchFx();assert.equal(c.netCatchFx.actor.ecoId,124);assert.equal(c.netCatchFx.start,c.time);
+c.view='shop';c.advanceNetCatchFx();assert.equal(c.netCatchFx,null);assert.equal(c.netCatchQueue.length,0);
+c.view='fish';
+// Bounded visual swim pitch, mirrored heading, stationary easing and caps.
+vm.runInContext(section('function updateFishSwimPitch(f,dx,dy,dt){','function updateEcosystem(dt){'),c);
+vm.runInContext(section('function fishRenderAngle(a,pose,sourceFacing){','function drawFishStripWarp'),c);
+const angled={};for(let j=0;j<50;j++)c.updateFishSwimPitch(angled,.6,.3,.02);
+assert(angled._hfSwimPitch>.10&&angled._hfSwimPitch<=.20944);
+for(const face of [-1,1])for(const source of [-1,1])assert.equal(Math.sign(c.fishRenderAngle(angled,{sx:face/source,tilt:0},source)),face);
+for(let j=0;j<50;j++)c.updateFishSwimPitch(angled,-.6,-.3,.02);assert(angled._hfSwimPitch<-.10);
+assert.equal(Math.sign(c.fishRenderAngle(angled,{sx:-1,tilt:0},1)),1);
+for(let j=0;j<80;j++)c.updateFishSwimPitch(angled,0,0,.02);assert(Math.abs(angled._hfSwimPitch)<.001);
+assert(Math.abs(c.fishRenderAngle({_hfSwimPitch:.20944},{sx:1,tilt:.045},1))<=.20944);
+assert.equal(c.fishRenderAngle({_hfSwimPitch:.2,spriteAction:'hooked'},{sx:1,tilt:0},1),0);
 let fever=section('function activateOctoFever(){','// Keep line attached to stationary suction bait');assert.match(fever,/var n=1;/);assert.doesNotMatch(fever,/captured\?1\+\(net/);
 console.log('PASS gear growth: stable IDs/legacy ranks, roles/caps, actual net actor, absent candidate, roll failure, boss singular, aquarium sale, active-only helper, 18 WebP art, Fever singular.');

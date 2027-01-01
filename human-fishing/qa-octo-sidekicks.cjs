@@ -66,6 +66,14 @@ for(const [i,id] of ['shrimp','jelly','ray','octo','drone'].entries()){
   assert(Math.abs(blit[6]+230/256*132-259)<1e-6);
  }
 }
+// Selected diver uses the same painted character at the actual excursion
+// midpoint, not another companion on the shore.
+for(const id of ['shrimp','jelly','ray','octo','drone']){
+ root.octoSidekicksSelect(id,158);const transforms=[];ctx.translate=(x,y)=>transforms.push([x,y]);
+ root.octoSidekicksDrawNet(ctx,158.3,{stage:'capture',x:710,y:489,tilt:.1});
+ const f=root.octoSidekicksInfo()[0];assert.equal(f.equippedId,id);assert.equal(f.state,'net-capture');assert.equal(f.frame,2);
+ assert.deepEqual(transforms[0],[710,489]);assert.equal(blit[0],root.octoSidekicksLoad(id));
+}
 root.octoSidekicksSelect('crab',160);assert.equal(step(160,states)[0].kind,'red');
 const files=['purple_idle_v2.webp','purple_excited.webp','purple_toss.webp','purple_gorge.webp',
  'purple_snack.webp','purple_victory.webp','purple_fail_v2.webp','purple_swim.webp'];

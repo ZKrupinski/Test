@@ -764,7 +764,7 @@ assert.match(script,/g\.scale\(pose\.sx,1\)/,
  'The facing and yaw must use the shared non-destructive sprite transform');
 assert.match(script,/a\.sprite\.vx=sourceFacing\*22/,
  'Aquarium must preserve source facing within the nested renderer');
-assert.match(script,/aquariumTurnScale\(a,now\)\*\(-sourceFacing\)/,
+assert.match(script,/var yawScale=aquariumTurnScale\(a,now\);[\s\S]*?ctx\.scale\(yawScale\*\(-sourceFacing\),1\)/,
  'Aquarium U-turn must adjust its mirror to match bitmap orientation');
 for(const sourceFacing of [-1,1])for(const swimFacing of [-1,1]){
  const mirrored=swimFacing!==sourceFacing;
@@ -1620,7 +1620,7 @@ console.log('PASS: hook-bait centered fishing, shrinking precision at high tiers
  mock.window.HumanFishingArt={bitmap(){return png;}};
  const sp=game.species.find(z=>z.rarity==='COMMON');
  const f=game.makeFish(sp,630,460,1,false,0);
- f.behavior='cruise';f.panicUntil=0;f.dir=1;f.vx=25;
+ f.behavior='cruise';f.panicUntil=0;f.dir=1;f.vx=25;f._hfSwimPitch=.17;
  const bait=game.getBob();
  // This isolated rig test bypasses the UI transition/reset on purpose.
  game.getRecovery().active=false;
@@ -1643,8 +1643,10 @@ console.log('PASS: hook-bait centered fishing, shrinking precision at high tiers
  const h=game.getHook(),rig=h.mouthRig;
  assert.ok(Math.abs(h.startX-weak.x)<.001&&Math.abs(h.startY-weak.y)<.001,
   'The bait flight must start at the release point, not jump to the fish center');
- assert.ok(Math.abs(rig.mouthX-(weak.x-f.x))<.001,
-  'Mouth pivot offset must equal the fish PNG weak-point position');
+ assert.ok(Math.abs(rig.mouthX-weak.localX)<.001&&Math.abs(rig.mouthY-weak.localY)<.001,
+  'Pitched mouth pivot retains the unrotated art offset');
+ assert.ok(Math.abs(rig.angle-weak.angle)<.001&&weak.angle>.15,'First hook frame inherits the actual swim pitch');
+ assert.ok(Math.abs(weak.x-(f.x+weak.localX*Math.cos(weak.angle)-weak.localY*Math.sin(weak.angle)))<.001,'Rotated weak point matches visible face');
  assert.equal(game.getRedLurePulseAt(),71,
   'Releasing the lure must trigger the one-shot mouth-open pose immediately');
  const beginning=game.redLureReleasePose(71).frame;
@@ -1659,8 +1661,8 @@ console.log('PASS: hook-bait centered fishing, shrinking precision at high tiers
  assert.equal(pivotA.pivotY,weak.y);
  h.elapsed=.42;
  const pivotB=game.mouthRigStep(h,71.42,{x:weak.x-190,y:weak.y-116});
- assert.ok(Math.abs(pivotB.angle)>0.04,
-  'Fish body must visibly rotate away from horizontal as the lure is reeled');
+ assert.ok(Math.abs(pivotB.angle-pivotA.angle)>0.04,
+  'Fish body must visibly rotate away from its initial pitched swimming pose as the lure is reeled');
  assert.ok(Math.abs(pivotB.angle)<=2.15,
   'Physical fish swing must remain bounded under fast lure acceleration');
  // Mouth remains invariant under the entire fish rigid transform:

@@ -31,13 +31,13 @@
   equippedHelper=id;
   friends.forEach(function(f){f.seq=null;f.priority=0;f.state='idle';f.debugState='idle';f.debugAction='idle';f.debugFrame=0;f.name=id==='crab'?'빨간 문어':HELPER_NAMES[id]});
  }
- function renderHelperCharacter(ctx,f,action){
+ function renderHelperCharacter(ctx,f,action,forcedFrame){
   if(equippedHelper==='crab')return false;
   var im=loadHelper(equippedHelper);
   if(!im||!im.ready){f.debugSource='loading';return true;}
   // Separate painted poses, not a floating prop; all feet remain on the
   // original companion baseline. Character replaces the red companion.
-  var frame=f.state==='ability'||f.state==='support'?
+  var frame=Number.isInteger(forcedFrame)?forcedFrame:f.state==='netreturn'?3:f.state==='ability'||f.state==='support'?
    (action==='open'||action==='excited'?1:action==='celebrate'||action==='victory'?3:2):
    f.state==='catch'?(action==='open'?1:['gorge','eat','snack','chew'].includes(action)?2:3):
    f.state==='fever'?(action==='swim'?1:action==='excited'?2:3):
@@ -211,6 +211,7 @@
   // First launch: travel with the protagonist instead of popping in place.
   // Purple 'swim' maps to its original cheerful action; red uses its
   // existing swimming row, no character artwork is changed.
+  if(type==='netreturn')return [{name:'celebrate',seconds:.55}];
   if(type==='entrance')return [{name:'swim',seconds:1.78},
    {name:'idle_alt',seconds:.30}];
   if(type==='cast')return [{name:take(f,'cast',['toss','bait']),seconds:1.28}];
@@ -235,7 +236,7 @@
  }
  function signal(type,now,detail){
   if(!Number.isFinite(now))return;
-  var priority={entrance:9,cast:2,near:1,bite:4,miss:4,fever:6,catch:7,fail:8,support:9,ability:10}[type]||1;
+  var priority={entrance:9,cast:2,near:1,bite:4,miss:4,fever:6,catch:7,fail:8,support:9,ability:10,netreturn:9}[type]||1;
   friends.forEach(function(f,i){
    // The two companions are offset by a few frames instead of being clones.
    if(f.seq&&now<f.seqEnd&&priority<f.priority)return;
@@ -345,6 +346,22 @@
    f.debugSpecial=current.special;f.debugState=current.state;
   });
  }
+ // Net excursion draws the exact selected companion at a world-space
+ // midpoint instead of drawing a second copy on its regular perch.
+ window.octoSidekicksDrawNet=function(ctx,now,pose){
+  var f=friends[0],stage=pose.stage;
+  var action=stage==='dive'||stage==='return'?'swim':stage==='capture'?'bait':
+    stage==='deliver'?'celebrate':'open';
+  var cel=stage==='capture'||stage==='return'?2:stage==='deliver'?3:1;
+  ctx.save();ctx.translate(pose.x,pose.y);ctx.rotate(pose.tilt||0);
+  ctx.translate(-f.x-f.w/2,-(f.footY-64));
+  if(!renderHelperCharacter(ctx,f,action,cel)){
+   renderTile(ctx,f,action,Math.floor(now*12)%12);
+  }
+  ctx.restore();
+  f.debugState='net-'+stage;f.debugAction=action;f.debugFrame=equippedHelper==='crab'?Math.floor(now*12)%12:cel;
+  f.debugSpecial=true;
+ };
  window.drawOctopusSidekicks=draw;
  // Only start the introduction when these bitmap sprites are already decoded.
  window.octoSidekicksIntroReady=function(){var im=loadHelper(equippedHelper);return equippedHelper==='crab'?!!(redIntro&&redIntro.ready):!!(im&&im.ready)};
