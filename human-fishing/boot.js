@@ -67,6 +67,9 @@
   rotated=h>w&&isActualMobile();
   var scale=Math.min((rotated?h:w)/1536,(rotated?w:h)/864);
   root.style.transform='translate(-50%,-50%) rotate('+(rotated?90:0)+'deg) scale('+scale+')';
+  // The CRT glass follows the board (including portrait rotation); keep
+  // its pixel/scanline pitch constant in viewport pixels, on resize only.
+  if(scale>0&&root.style.setProperty)root.style.setProperty('--hf-crt-unit',(1/scale)+'px');
  }
  fit();window.addEventListener('resize',fit);
  document.addEventListener('fullscreenchange',fit);

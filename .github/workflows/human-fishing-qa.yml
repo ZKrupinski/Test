@@ -75,6 +75,8 @@ jobs:
         run: node human-fishing/qa-human-mouth-collision.cjs
       - name: Verify high-rarity catch rates, gear progression, weakspots and timing
         run: node human-fishing/qa-catch-balance.cjs
+      - name: Verify approved CRT grade, static board overlay and constant pixel pitch
+        run: node human-fishing/qa-crt.cjs
       - name: Verify resource gate and fixed landscape coordinates
         run: node human-fishing/qa-boot.cjs
       - name: Verify NOW LOADING title and real resource progress
@@ -214,5 +216,31 @@ jobs:
         with:
           name: human-fishing-gear-visual-proof
           path: /tmp/human-fishing-gear-proof/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  crt-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test runtime
+        run: |
+          npm install --prefix /tmp/human-fishing-browser playwright@1.58.2
+          /tmp/human-fishing-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify CRT on actual desktop and mobile game screens
+        env:
+          NODE_PATH: /tmp/human-fishing-browser/node_modules
+          HF_QA_ARTIFACTS: /tmp/human-fishing-crt-proof
+        run: node human-fishing/qa-crt-browser.cjs
+      - name: Upload actual before-and-after CRT visual proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: human-fishing-crt-visual-proof
+          path: /tmp/human-fishing-crt-proof/*.png
           if-no-files-found: warn
           retention-days: 7

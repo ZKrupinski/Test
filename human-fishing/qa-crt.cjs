@@ -1,0 +1,32 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const boot=fs.readFileSync(path.join(__dirname,'boot.js'),'utf8');
+assert.equal((html.match(/id="hf-crt-glass"/g)||[]).length,1);
+assert.match(html,/<div id="hf-crt-glass" aria-hidden="true"><\/div>\s*<\/div>\s*<script src="\.\/boot\.js\?v=20270101-crt-glass">/);
+assert.match(html,/\.wrap\s*\{\s*--hf-crt-vignette:/,'Line variable resolves on the same fitted element as unit');
+const rule=html.match(/#hf-crt-glass\s*\{([\s\S]*?)\}/)[1];
+assert.match(rule,/position:absolute;inset:0;z-index:2147483647;pointer-events:none!important/);
+assert.match(rule,/contain:paint/);
+assert.match(rule,/background-image:var\(--hf-crt-vignette\),var\(--hf-crt-lines\),var\(--hf-crt-grain\),var\(--hf-crt-color\)/);
+assert.match(rule,/calc\(64 \* var\(--hf-crt-unit,1px\)\)/);
+assert.doesNotMatch(rule,/animation|transition|backdrop-filter|filter:|mix-blend-mode/);
+assert.match(html,/--hf-crt-color: linear-gradient\(rgba\(169,158,174,\.080\),rgba\(169,158,174,\.080\)\)/);
+assert.match(html,/--hf-crt-vignette:[^;]*rgba\(14,16,31,\.085\) 76%[^;]*rgba\(11,12,24,\.205\) 100%/);
+assert.match(html,/--hf-crt-lines:[^;]*\.073[^;]*calc\(3 \* var\(--hf-crt-unit,1px\)\)/);
+const grain=Buffer.from(html.match(/--hf-crt-grain: url\("data:image\/png;base64,([^"]+)"\)/)[1],'base64');
+assert.equal(grain.readUInt32BE(16),64);assert.equal(grain.readUInt32BE(20),64);
+assert.match(html,/@media\(forced-colors:active\)\{#hf-crt-glass\{display:none!important\}\}/);
+assert.equal((boot.match(/--hf-crt-unit/g)||[]).length,1,'One fit-only CRT pixel adjustment');
+const fit=boot.match(/ function fit\(\)\{([\s\S]*?)\n \}/)[1];
+for(const [w,h,m] of [[1536,864,false],[1920,1080,false],[844,390,true],[390,844,true],[390,844,false]]){
+ let transform='',unit=0;
+ const root={style:{set transform(s){transform=s;},setProperty(k,v){assert.equal(k,'--hf-crt-unit');unit=parseFloat(v);}}};
+ const ctx={window:{innerWidth:w,innerHeight:h},isActualMobile:()=>m,root,rotated:false,Math};
+ vm.runInNewContext(fit,ctx);
+ const scale=Number(transform.match(/scale\(([^)]+)\)/)[1]);
+ assert.ok(Math.abs(scale*unit-1)<1e-9);
+ assert.equal(ctx.rotated,m&&h>w);
+ assert.ok(Math.abs(3*scale*unit-3)<1e-9);
+}
+console.log('PASS CRT: exact approved grade and source grain, one non-interactive board overlay, constant 3 CSS-pixel pitch at every rotation/scale, no draw loop.');
