@@ -3,6 +3,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 // Inject only into QA server; production has no test globals.
 const bridge=`
 var gearQaDraws=[],gearQaTarget=null,gearQaResult=null,gearQaOriginalSuccess=success;
+// Save exact completed production canvas frames during the existing real
+// net/payout/Fever effects. Test only; no pausing or drawing any extra art.
+var gearQaFrames={},gearQaOriginalTick=tick;
+tick=function(stamp){
+ gearQaOriginalTick(stamp);
+ if(netCatchFx&&time-netCatchFx.start>=.16&&time-netCatchFx.start<.60&&!gearQaFrames.net)
+  gearQaFrames.net=canvas.toDataURL('image/png');
+ if(helperSupportFx&&time-helperSupportFx.start>=.12&&time-helperSupportFx.start<.70&&!gearQaFrames.helper)
+  gearQaFrames.helper=canvas.toDataURL('image/png');
+ if(feverFx&&feverFx.elapsed>=.18&&feverFx.elapsed<.75&&!gearQaFrames.fever)
+  gearQaFrames.fever=canvas.toDataURL('image/png');
+};
 var gearQaDrawImage=ctx.drawImage.bind(ctx);
 ctx.drawImage=function(im,...args){
  if(im&&typeof im.src==='string'&&im.src.includes('/assets/gear/')){
@@ -55,11 +67,19 @@ function gearQaFever(){
 window.__gearQA={prepare:gearQaPrepare,catch:gearQaCatch,result:()=>gearQaResult,fever:gearQaFever,draws:()=>gearQaDraws.slice(),
  helper:(active)=>{gearQaPrepare();helperSupportKey=save.gearEquipped.helper;helperIncomeTimer=34.97;drag=active;return {coins:save.coins,payout:helperGearStats().coins};},
  helperState:()=>({coins:save.coins,timer:helperIncomeTimer,fx:helperSupportFx&&{coins:helperSupportFx.coins,id:helperSupportFx.id},active:helperFishingActive()}),
+ frame:key=>gearQaFrames[key],
  clearDrag:()=>{drag=false;hideVirtualJoystick();}
 };
 `;
 async function verify(page,ready,panelFits){
  const snap=async(name)=>{if(process.env.HF_QA_ARTIFACTS)await page.screenshot({path:process.env.HF_QA_ARTIFACTS+'/'+name+'.png'})};
+ const snapWorld=async(key)=>{
+  if(!process.env.HF_QA_ARTIFACTS)return;
+  await page.waitForFunction(k=>!!window.__gearQA.frame(k),key,{timeout:10000});
+  const data=await page.evaluate(k=>window.__gearQA.frame(k),key);
+  assert(data.startsWith('data:image/png;base64,'));
+  fs.writeFileSync(process.env.HF_QA_ARTIFACTS+'/'+key+'-actual-canvas.png',Buffer.from(data.split(',')[1],'base64'));
+ };
  // Existing stage selection flow, after optional prior QA.
  await page.click('#navFish');await ready();await page.click('.zone-card.selected');await ready();
  await page.setViewportSize({width:844,height:390});
@@ -70,7 +90,11 @@ async function verify(page,ready,panelFits){
   await page.waitForFunction(()=>[...document.querySelectorAll('#shopTiles .gear-bitmap-preview img')].length===6&&[...document.querySelectorAll('#shopTiles .gear-bitmap-preview img')].every(im=>im.complete&&im.naturalWidth===384));
   const art=await page.locator('#shopTiles .inventory-tile').evaluateAll(tiles=>tiles.map(t=>{const im=t.querySelector('img'),r=t.getBoundingClientRect(),b=im.getBoundingClientRect();return {src:im.src,inside:b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1}}));
   assert.equal(new Set(art.map(x=>x.src)).size,6);assert(art.every(a=>a.inside));
-  await page.locator('#shopTiles .inventory-tile').last().click();await panelFits('growth last '+cat);await snap('shop-'+cat);
+  await page.locator('#shopTiles .inventory-tile').last().click();await panelFits('growth last '+cat);await snap('shop-'+cat+'-mobile');
+  if(process.env.HF_QA_ARTIFACTS){
+   await page.setViewportSize({width:1536,height:864});await panelFits('growth desktop '+cat);await snap('shop-'+cat+'-desktop');
+   await page.setViewportSize({width:844,height:390});
+  }
  }
  await page.click('#closePanel');await ready();
  const run=async kind=>{
@@ -83,20 +107,20 @@ async function verify(page,ready,panelFits){
  assert(!result.actors.includes(fixture.mainActor)&&!result.actors.includes(fixture.bonusActor)&&result.actors.includes(fixture.outsider));
  assert(result.net&&result.cards.some(x=>x.includes('NET +1')));
  await page.waitForFunction(()=>window.__gearQA.draws().some(d=>d.asset==='net-gold.webp'));
- await snap('net-catch');const draws=await page.evaluate(()=>window.__gearQA.draws());
+ await snap('net-catch');await snapWorld('net');const draws=await page.evaluate(()=>window.__gearQA.draws());
  const netDraw=draws.find(d=>d.asset==='net-gold.webp'),helperDraw=draws.find(d=>d.asset==='helper-shrimp.webp');
  assert(netDraw&&netDraw.args[2]===140&&netDraw.args[3]===140);
  assert(helperDraw&&helperDraw.args[0]===145&&helperDraw.args[2]===62&&helperDraw.args[3]===62);await snap('helper-prop');
  const [noCandidate,plain]=await run('no-candidate');assert.equal(plain.caught-noCandidate.catches,1);assert(!plain.net&&plain.actors.includes(noCandidate.bonusActor));
  const [boss,human]=await run('boss');assert.equal(human.caught-boss.catches,1);assert.equal(human.human['22'],(boss.human['22']||0)+1);assert(!human.net&&human.actors.includes(boss.bonusActor));
  const fever=await page.evaluate(()=>window.__gearQA.fever());assert.equal(fever.delta,2);assert.equal(fever.gear,'king');assert.equal(fever.radius,335);assert(fever.caught.every(f=>f.quantity===1&&!f.escape));
- await page.waitForFunction(()=>window.__gearQA.draws().some(d=>d.asset==='octopus-king.webp'));await snap('fever-gear');
+ await page.waitForFunction(()=>window.__gearQA.draws().some(d=>d.asset==='octopus-king.webp'));await snap('fever-gear');await snapWorld('fever');
  const idle=await page.evaluate(()=>window.__gearQA.helper(false));await page.waitForTimeout(350);
  const idleState=await page.evaluate(()=>window.__gearQA.helperState());assert.equal(idleState.coins,idle.coins);assert(!idleState.active);assert.equal(idleState.timer,34.97);
  const active=await page.evaluate(()=>window.__gearQA.helper(true));await page.waitForFunction(v=>window.__gearQA.helperState().coins===v.coins+v.payout,active,{timeout:10000});
- const support=await page.evaluate(()=>window.__gearQA.helperState());assert.equal(support.fx.coins,active.payout);assert.equal(support.fx.id,'shrimp');await snap('helper-support');await page.evaluate(()=>window.__gearQA.clearDrag());
+ const support=await page.evaluate(()=>window.__gearQA.helperState());assert.equal(support.fx.coins,active.payout);assert.equal(support.fx.id,'shrimp');await snap('helper-support');await snapWorld('helper');await page.evaluate(()=>window.__gearQA.clearDrag());
  await page.click('#navGear');await ready();await page.click('[data-gear-slot="helper"]');await ready();await panelFits('helper gear');
- await page.setViewportSize({width:390,height:844});await panelFits('helper portrait');
+ await page.setViewportSize({width:390,height:844});await panelFits('helper portrait');await snap('helper-equipment-mobile');
  await page.setViewportSize({width:1536,height:864});await panelFits('helper desktop');await snap('helper-equipment-desktop');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('humanFishingAlpha01')));
  assert.deepEqual(saved.gearOwned.helper,['crab','shrimp','jelly']);assert.equal(saved.gearLevels.helper.shrimp,10);assert.equal(saved.gearEquipped.helper,'shrimp');assert.equal(saved.shop.net,2);assert.equal(saved.shop.helper,1);
