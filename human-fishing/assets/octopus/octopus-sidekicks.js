@@ -350,9 +350,10 @@
  // midpoint instead of drawing a second copy on its regular perch.
  window.octoSidekicksDrawNet=function(ctx,now,pose){
   var f=friends[0],stage=pose.stage;
-  var action=stage==='dive'||stage==='return'?'swim':stage==='capture'?'bait':
-    stage==='deliver'?'celebrate':'open';
-  var cel=stage==='capture'||stage==='return'?2:stage==='deliver'?3:1;
+  var working=stage==='windup'||stage==='scoop'||stage==='capture'||stage==='return'||stage==='deliver',
+   stowed=stage==='retreat'&&pose.opening<.72;
+  var action=stowed?'celebrate':stage==='dive'||stage==='return'||stage==='retreat'?'swim':working?'bait':'open';
+  var cel=stowed?3:working?2:1;
   ctx.save();ctx.translate(pose.x,pose.y);ctx.rotate(pose.tilt||0);
   ctx.translate(-f.x-f.w/2,-(f.footY-64));
   if(!renderHelperCharacter(ctx,f,action,cel)){
