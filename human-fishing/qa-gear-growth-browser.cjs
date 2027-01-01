@@ -23,7 +23,7 @@ tick=function(stamp){
    var key='net-'+fx.helperId+'-'+phase;
    if(!gearQaFrames[key]){
     gearQaFrames[key]=canvas.toDataURL('image/png');
-    gearQaNetStates[key]={actor:fx.actor.ecoId,species:fx.actor.sp.id,origin:[fx.x,fx.y],pose:p,
+    gearQaNetStates[key]={actor:fx.actor.ecoId,species:fx.actor.sp.id,side:fx.side,origin:[fx.x,fx.y],pose:p,
       perch:qaPerchCount,diver:qaDiverCount,fishDraw:qaNetFishCount,friend:window.octoSidekicksInfo()[0],
       normalCast:!!(cast.active||cast.sinkActive||lureRecovery.active)};
    }
@@ -72,10 +72,11 @@ function gearQaEligible(){return species.filter(sp=>sp.habitat===zone&&!sp.archi
 function gearQaCatch(kind){
  gearQaPrepare();if(kind==='net-base'){save.gearEquipped.helper='crab';window.octoSidekicksSelect('crab',time);persist()}
  var list=gearQaEligible();if(list.length<2)throw Error('need two eligible fish');
- var main=gearQaFish(list[0],640,465),bonus=gearQaFish(list[1],kind==='no-candidate'?1120:690,470);
- var outsider=gearQaFish(list[0],1110,560);fish=[main,bonus,outsider];hum=[];bob.x=640;bob.y=465;
+ var mirror=kind==='net-base',primaryX=mirror?1100:640;
+ var main=gearQaFish(list[0],primaryX,465),bonus=gearQaFish(list[1],kind==='no-candidate'?1120:mirror?1210:690,470);
+ var outsider=gearQaFish(list[0],mirror?400:1110,560);fish=[main,bonus,outsider];hum=[];bob.x=primaryX;bob.y=465;
  var target=main,how='fish';if(kind==='boss'){target={id:22,x:640,y:465,vx:1,vy:0,phase:0,size:1.05};hum=[target];how='human'}
- captureCue={obj:target,kind:how,start:time,until:time+1,x:640,y:465,pose:Object.assign({},target)};
+ captureCue={obj:target,kind:how,start:time,until:time+1,x:primaryX,y:465,pose:Object.assign({},target)};
  gearQaTarget=target;gearQaResult=null;
  var before={catches:save.catches,coins:save.coins,owned:{...save.owned},human:{...save.human},
   mainId:list[0].id,bonusId:list[1].id,mainActor:main.ecoId,bonusActor:bonus.ecoId,outsider:outsider.ecoId};
@@ -197,7 +198,9 @@ async function verify(page,ready,panelFits){
    assert.equal(s.diver,1);assert.equal(s.perch,0);assert.equal(s.fishDraw,1);assert.equal(s.friend.equippedId,id);
    assert.equal(s.friend.state,'net-'+phase);
    assert.equal(s.pose.carry,phase==='capture'||phase==='return');
-   if(phase==='capture'){assert.equal(s.pose.fishX,s.origin[0]);assert.equal(s.pose.fishY,s.origin[1]);}
+   assert.equal(s.pose.held,phase!=='deliver');assert.equal(s.side,id==='crab'?-1:1);
+   if(phase==='anticipate'||phase==='dive')assert(Math.hypot(s.pose.netX-s.pose.x,s.pose.netY-s.pose.y)<135,'Empty net remains in the helper hand');
+   if(phase==='capture'){assert.equal(s.pose.fishX,s.origin[0]);assert.equal(s.pose.fishY,s.origin[1]);assert.equal(s.pose.netX,s.origin[0]);assert.equal(s.pose.netY,s.origin[1]);}
    await snapWorld(key);
   }
   await page.waitForFunction(()=>window.__gearQA.netDone(),null,{timeout:12000});

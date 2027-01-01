@@ -2961,11 +2961,18 @@ function netCatchPose(fx,age){
  function offset(angle){var c=Math.cos(angle),s=Math.sin(angle),dx=side*83,dy=54;
   return{x:dx*c-dy*s,y:dx*s+dy*c};}
  var endOffset=offset(netTilt),tx=clamp(fx.x+endOffset.x,54,W-54),ty=clamp(fx.y+endOffset.y,310,H-43);
- var p,stage,hx,hy,nx=fx.x,ny=fx.y,theta=netTilt,fishX=fx.x,fishY=fx.y,carry=false,fishScale=1;
- if(age<.12){stage='anticipate';hx=startX;hy=startY;}
- else if(age<NET_DIVE_END){
+ var p,stage,hx,hy,nx=fx.x,ny=fx.y,theta=netTilt,fishX=fx.x,fishY=fx.y,carry=false,fishScale=1,opening=1,held=true,netAlpha=1;
+ if(age<.12){
+  stage='anticipate';hx=startX;hy=startY;
+  p=castEasing(age/.12);opening=.55+.45*p;netAlpha=.35+.65*p;theta=-side*.26*(1-p);
+  var openingOffset=offset(theta);nx=hx-openingOffset.x*opening;ny=hy-openingOffset.y*opening;
+ }else if(age<NET_DIVE_END){
   stage='dive';p=castEasing((age-.12)/(NET_DIVE_END-.12));
   hx=mix(startX,tx,p);hy=mix(startY,ty,p)-32*Math.sin(Math.PI*p);
+  theta=mix(0,netTilt,p);var diveOffset=offset(theta);
+  // The empty net is already held throughout entry; the opening tracks
+  // the real origin exactly at the very end of the dive, even by an edge.
+  nx=hx-mix(diveOffset.x,tx-fx.x,p);ny=hy-mix(diveOffset.y,ty-fx.y,p);
  }else if(age<NET_CAPTURE_END){
   stage='capture';hx=tx;hy=ty;carry=true;
  }else if(age<NET_RETURN_END){
@@ -2977,7 +2984,7 @@ function netCatchPose(fx,age){
   nx=hx-mix(tx-fx.x,carryOffset.x,p);ny=hy-mix(ty-fx.y,carryOffset.y,p);
   fishX=nx;fishY=ny;carry=true;
  }else{
-  stage='deliver';hx=startX;hy=startY;theta=0;
+  stage='deliver';hx=startX;hy=startY;theta=0;held=false;
   var off=offset(0);nx=hx-off.x;ny=hy-off.y;
   p=clamp((age-NET_RETURN_END)/(NET_FX_END-NET_RETURN_END),0,1);
   var mouth=mouthPos(time),point=swallowPoint(nx,ny,mouth,castEasing(p));
@@ -2987,7 +2994,7 @@ function netCatchPose(fx,age){
  var tilt=stage==='dive'?clamp((tx-startX)*.0007,-.16,.16)*Math.sin(Math.PI*p):
   stage==='return'?clamp((startX-tx)*.0007,-.16,.16)*Math.sin(Math.PI*p):0;
  return{stage:stage,x:hx,y:hy,tilt:tilt,netX:nx,netY:ny,netAngle:theta,
-  fishX:fishX,fishY:fishY,carry:carry,fishScale:fishScale};
+  fishX:fishX,fishY:fishY,carry:carry,fishScale:fishScale,opening:opening,held:held,netAlpha:netAlpha};
 }
 function netCatchFishVisual(fx,x,y,fit,scale){
  var f=fx.actor,img=fishSprite(f.sp);if(!img)return;
@@ -3018,13 +3025,14 @@ function drawNetCatchFx(){
  netCatchQueue.forEach(function(q){netCatchFishVisual(q,q.x,q.y,false,1);});
  if(!pose.carry&&pose.stage!=='deliver')netCatchFishVisual(fx,fx.x,fx.y,false,1);
  if(window.octoSidekicksDrawNet)window.octoSidekicksDrawNet(ctx,time,pose);
+ if(pose.held&&!pose.carry)drawHeldNet(fx,pose,pose.netAlpha,pose.opening);
  if(pose.carry){
   // Net is held by the helper: paint the frame and mesh behind the REAL
   // fish, then the mesh with low opacity over it to imply containment.
   var fill=pose.stage==='capture'?castEasing((age-NET_DIVE_END)/.12):1;
-  drawHeldNet(fx,pose,fill,.68+.32*fill);
+  drawHeldNet(fx,pose,1);
   netCatchFishVisual(fx,pose.fishX,pose.fishY,fill,1);
-  drawHeldNet(fx,pose,.22*fill,.68+.32*fill);
+  drawHeldNet(fx,pose,.15*fill);
  }else if(pose.stage==='deliver'){
   // The fish leaves the net and arcs into the protagonist's mouth.
   // No empty net travels into the mouth or floats free of the companion.
