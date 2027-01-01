@@ -593,7 +593,7 @@ assert.equal(typeof frame,'function');
 // Shop catalog must render all 4 tabs and allow changing the sort field.
 element('navGear').onclick();element('gearToShop').onclick();
 const catalog=element('panelBody').innerHTML;
-for(const name of ['낚싯대','미끼','어망','응원단','피버 문어'])assert.ok(catalog.includes(name),name+' missing');
+for(const name of ['낚싯대','미끼','어망','응원단','미끼 문어'])assert.ok(catalog.includes(name),name+' missing');
 assert.ok(catalog.includes('data-shop-tab="rod"'),'Rod tab missing');
 assert.ok(catalog.includes('data-shop-tab="bait"'),'Bait tab missing');
 assert.ok(catalog.includes('data-shop-tab="net"'),'Net tab missing');

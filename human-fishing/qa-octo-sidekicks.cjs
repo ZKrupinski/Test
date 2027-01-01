@@ -50,6 +50,23 @@ assert.equal(introFriends.length,1,'Only one red companion can join the intro');
 assert.equal(introFriends[0].state,'entrance','Red companion must travel with the hero');
 assert.equal(introFriends[0].action,'swim','Red companion uses its original swim row');
 assert.equal(step(122.5,states)[0].state,'idle','Companions must return to idle after entrance');
+// Each illustrated equipped companion replaces the red original in the
+// same place, and responds with actual anticipation/action/cheer/idle cels.
+let blit;
+ctx.drawImage=(...args)=>{blit=args};
+for(const [i,id] of ['shrimp','jelly','ray','octo','drone'].entries()){
+ const atlas=root.octoSidekicksLoad(id);atlas.ready=true;atlas.naturalWidth=atlas.naturalHeight=512;
+ const t=130+i*4;root.octoSidekicksSelect(id,t);
+ root.octoSidekicksSignal('ability',t,{id});
+ for(const [offset,frame] of [[.05,1],[.27,2],[.8,3],[1.3,0]]){
+  const f=step(t+offset,states)[0];
+  assert.equal(f.equippedId,id);assert.equal(f.source,'equipped-sprite');assert.equal(f.frame,frame);
+  assert.equal(blit[0],atlas);assert.equal(blit[1],frame%2*256);assert.equal(blit[2],Math.floor(frame/2)*256);
+  assert.equal(blit[5],194);assert.equal(blit[7],132);assert.equal(blit[8],132);
+  assert(Math.abs(blit[6]+230/256*132-259)<1e-6);
+ }
+}
+root.octoSidekicksSelect('crab',160);assert.equal(step(160,states)[0].kind,'red');
 const files=['purple_idle_v2.webp','purple_excited.webp','purple_toss.webp','purple_gorge.webp',
  'purple_snack.webp','purple_victory.webp','purple_fail_v2.webp','purple_swim.webp'];
 const player=fs.readFileSync('human-fishing/index.html','utf8');

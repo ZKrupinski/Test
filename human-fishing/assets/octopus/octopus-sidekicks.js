@@ -16,6 +16,40 @@
   {name:'빨간 문어',kind:'red',x:210,y:108,w:100,h:150,footY:259,seed:71} // same local sole baseline as player (259), group drops both by 46px
  ];
  var portraits={},purple={},red=null;
+ var equippedHelper='crab',helperSheets={};
+ var HELPER_NAMES={crab:'꼬마 탐험대장',shrimp:'리듬 운동문어',jelly:'진주 수집문어',ray:'구조대 문어',octo:'베테랑 문어',drone:'황금 기계문어'};
+ function loadHelper(id){
+  if(id==='crab'||!HELPER_NAMES[id])return null;
+  if(helperSheets[id])return helperSheets[id];
+  var im=new Image();im.ready=false;im.decoding='async';
+  im.onload=function(){im.ready=true};im.onerror=function(){im.ready=false;im.failed=true};
+  im.src=BASE+'helper-gear/'+id+'.webp?v=20270101-character';helperSheets[id]=im;return im;
+ }
+ function selectHelper(id,now){
+  if(!HELPER_NAMES[id])id='crab';
+  loadHelper(id);if(equippedHelper===id)return;
+  equippedHelper=id;
+  friends.forEach(function(f){f.seq=null;f.priority=0;f.state='idle';f.debugState='idle';f.debugAction='idle';f.debugFrame=0;f.name=id==='crab'?'빨간 문어':HELPER_NAMES[id]});
+ }
+ function renderHelperCharacter(ctx,f,action){
+  if(equippedHelper==='crab')return false;
+  var im=loadHelper(equippedHelper);
+  if(!im||!im.ready){f.debugSource='loading';return true;}
+  // Separate painted poses, not a floating prop; all feet remain on the
+  // original companion baseline. Character replaces the red companion.
+  var frame=f.state==='ability'||f.state==='support'?
+   (action==='open'||action==='excited'?1:action==='celebrate'||action==='victory'?3:2):
+   f.state==='catch'?(action==='open'?1:['gorge','eat','snack','chew'].includes(action)?2:3):
+   f.state==='fever'?(action==='swim'?1:action==='excited'?2:3):
+   f.state==='lure'?(action==='bait'?1:0):
+   f.state==='bite'||f.state==='near'||f.state==='fail'||f.state==='miss'||f.state==='cast'||f.state==='entrance'?1:0;
+  var cw=im.naturalWidth/2,ch=im.naturalHeight/2,d=132;
+  ctx.drawImage(im,(frame%2)*cw,Math.floor(frame/2)*ch,cw,ch,
+   f.x+f.w/2-d/2,f.footY-(230/256)*d,d,d);
+  f.debugActual=['idle','anticipation','ability','cheer'][frame];
+  f.debugSource='equipped-sprite';f.gearFrame=frame;
+  return true;
+ }
  // Cut tiles on whole source pixels, not fractional canvas sampling.
  // Every frame gets its own 3px transparent gutter and a consistent foot line.
 
@@ -186,6 +220,7 @@
   if(type==='miss')return [{name:'fail',seconds:.85}];
   if(type==='fail')return [{name:'excited',seconds:.35},
     {name:take(f,'fail',['fail_alt','fail']),seconds:1.4}];
+  if(type==='ability'||(type==='support'&&equippedHelper!=='crab'))return [{name:'open',seconds:.18},{name:'bait',seconds:.46},{name:'celebrate',seconds:.38}];
   if(type==='support')return [{name:'excited',seconds:.40},
      {name:'celebrate',seconds:.76}];
     if(type==='fever')return [{name:'swim',seconds:.78},
@@ -200,7 +235,7 @@
  }
  function signal(type,now,detail){
   if(!Number.isFinite(now))return;
-  var priority={entrance:9,cast:2,near:1,bite:4,miss:4,fever:6,catch:7,fail:8,support:3}[type]||1;
+  var priority={entrance:9,cast:2,near:1,bite:4,miss:4,fever:6,catch:7,fail:8,support:9,ability:10}[type]||1;
   friends.forEach(function(f,i){
    // The two companions are offset by a few frames instead of being clones.
    if(f.seq&&now<f.seqEnd&&priority<f.priority)return;
@@ -305,14 +340,16 @@
    var current=segmentAt(f,now),count=f.kind==='red'?12:16;
    var frame=Math.min(count-1,Math.floor(current.progress*count));
    // Actual frame number, never a CSS transform of a still portrait.
-   renderTile(ctx,f,current.name,frame);
-   f.debugAction=current.name;f.debugFrame=frame;
+   if(!renderHelperCharacter(ctx,f,current.name))renderTile(ctx,f,current.name,frame);
+   f.debugAction=current.name;f.debugFrame=equippedHelper==='crab'?frame:f.gearFrame||0;
    f.debugSpecial=current.special;f.debugState=current.state;
   });
  }
  window.drawOctopusSidekicks=draw;
  // Only start the introduction when these bitmap sprites are already decoded.
- window.octoSidekicksIntroReady=function(){return !!(redIntro&&redIntro.ready)};
+ window.octoSidekicksIntroReady=function(){var im=loadHelper(equippedHelper);return equippedHelper==='crab'?!!(redIntro&&redIntro.ready):!!(im&&im.ready)};
+ window.octoSidekicksLoad=loadHelper;
+ window.octoSidekicksSelect=selectHelper;
  window.octoSidekicksStartFullLoad=startRedFullLoad;
  window.octoSidekicksSignal=signal;
    window.octoSidekicksSupport=function(now,power){
@@ -324,11 +361,11 @@
  window.octoSidekicksCatch=function(now,detail){signal('catch',now,detail)};
  window.octoSidekicksFail=function(now){signal('fail',now)};
  window.octoSidekicksInfo=function(){return friends.map(function(f){
-  return {name:f.name,kind:f.kind,x:f.x,y:f.y,w:f.w,h:f.h,
+  return {name:f.name,kind:equippedHelper==='crab'?f.kind:equippedHelper,equippedId:equippedHelper,x:f.x,y:f.y,w:f.w,h:f.h,
    state:f.debugState,action:f.debugAction,frame:f.debugFrame,
    actual:f.debugActual,source:f.debugSource,
    reacting:!!f.debugSpecial,
-   atlasReady:f.kind==='red'?!!((red&&red.ready)||(redIntro&&redIntro.ready)):
+   atlasReady:equippedHelper!=='crab'?!!(helperSheets[equippedHelper]&&helperSheets[equippedHelper].ready):f.kind==='red'?!!((red&&red.ready)||(redIntro&&redIntro.ready)):
       ACTIONS.filter(function(a){return purple[a]&&purple[a].ready}).length,
    extraReady:0,
    atlasTotal:f.kind==='red'?1:7};
