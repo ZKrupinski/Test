@@ -1620,7 +1620,7 @@ console.log('PASS: hook-bait centered fishing, shrinking precision at high tiers
  mock.window.HumanFishingArt={bitmap(){return png;}};
  const sp=game.species.find(z=>z.rarity==='COMMON');
  const f=game.makeFish(sp,630,460,1,false,0);
- f.behavior='cruise';f.panicUntil=0;f.dir=1;f.vx=25;
+ f.behavior='cruise';f.panicUntil=0;f.dir=1;f.vx=25;f._hfSwimPitch=.17;
  const bait=game.getBob();
  // This isolated rig test bypasses the UI transition/reset on purpose.
  game.getRecovery().active=false;
@@ -1643,8 +1643,10 @@ console.log('PASS: hook-bait centered fishing, shrinking precision at high tiers
  const h=game.getHook(),rig=h.mouthRig;
  assert.ok(Math.abs(h.startX-weak.x)<.001&&Math.abs(h.startY-weak.y)<.001,
   'The bait flight must start at the release point, not jump to the fish center');
- assert.ok(Math.abs(rig.mouthX-(weak.x-f.x))<.001,
-  'Mouth pivot offset must equal the fish PNG weak-point position');
+ assert.ok(Math.abs(rig.mouthX-weak.localX)<.001&&Math.abs(rig.mouthY-weak.localY)<.001,
+  'Pitched mouth pivot retains the unrotated art offset');
+ assert.ok(Math.abs(rig.angle-weak.angle)<.001&&weak.angle>.15,'First hook frame inherits the actual swim pitch');
+ assert.ok(Math.abs(weak.x-(f.x+weak.localX*Math.cos(weak.angle)-weak.localY*Math.sin(weak.angle)))<.001,'Rotated weak point matches visible face');
  assert.equal(game.getRedLurePulseAt(),71,
   'Releasing the lure must trigger the one-shot mouth-open pose immediately');
  const beginning=game.redLureReleasePose(71).frame;

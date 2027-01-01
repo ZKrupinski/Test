@@ -5,11 +5,36 @@ const bridge=`
 var gearQaDraws=[],gearQaTarget=null,gearQaResult=null,gearQaOriginalSuccess=success;
 // Save exact completed production canvas frames during the existing real
 // net/payout/Fever effects. Test only; no pausing or drawing any extra art.
-var gearQaFrames={},gearQaOriginalTick=tick;
+var gearQaFrames={},gearQaOriginalTick=tick,gearQaNetStates={},gearQaPitchActors=[],gearQaPitchMode='';
+var qaPerch=window.drawOctopusSidekicks,qaDiver=window.octoSidekicksDrawNet,qaFishDraw=drawFishOnContext;
+var qaPerchCount=0,qaDiverCount=0,qaNetFishCount=0;
+window.drawOctopusSidekicks=function(...a){qaPerchCount++;return qaPerch(...a)};
+window.octoSidekicksDrawNet=function(...a){qaDiverCount++;return qaDiver(...a)};
+drawFishOnContext=function(g,a,...rest){if(netCatchFx&&a===netCatchFx.actor)qaNetFishCount++;return qaFishDraw(g,a,...rest)};
 tick=function(stamp){
+ qaPerchCount=0;qaDiverCount=0;qaNetFishCount=0;
  gearQaOriginalTick(stamp);
- if(netCatchFx&&time-netCatchFx.start>=.16&&time-netCatchFx.start<.60&&!gearQaFrames.net)
-  gearQaFrames.net=canvas.toDataURL('image/png');
+ if(netCatchFx){
+  var fx=netCatchFx,age=time-fx.start,p=netCatchPose(fx,age),phase=
+   age>=.04&&age<.10?'anticipate':age>=.48&&age<.62?'dive':
+   age>=.90&&age<1.00?'capture':age>=1.30&&age<1.46?'return':
+   age>=1.86&&age<1.97?'deliver':'';
+  if(phase){
+   var key='net-'+fx.helperId+'-'+phase;
+   if(!gearQaFrames[key]){
+    gearQaFrames[key]=canvas.toDataURL('image/png');
+    gearQaNetStates[key]={actor:fx.actor.ecoId,species:fx.actor.sp.id,origin:[fx.x,fx.y],pose:p,
+      perch:qaPerchCount,diver:qaDiverCount,fishDraw:qaNetFishCount,friend:window.octoSidekicksInfo()[0],
+      normalCast:!!(cast.active||cast.sinkActive||lureRecovery.active)};
+   }
+   if(phase==='capture'&&!gearQaFrames.net)gearQaFrames.net=gearQaFrames[key];
+  }
+ }
+ if(gearQaPitchMode){
+  var pitch=gearQaPitchStatus();
+  if(pitch.length===4&&pitch.every(f=>Math.sign(f.angle)===f.expect&&Math.abs(f.angle)>.035&&Math.abs(f.angle)<=.20945&&f.mouth)&&!gearQaFrames['pitch-'+gearQaPitchMode])
+   gearQaFrames['pitch-'+gearQaPitchMode]=canvas.toDataURL('image/png');
+ }
  if(helperSupportFx&&time-helperSupportFx.start>=.12&&time-helperSupportFx.start<.70&&!gearQaFrames.helper)
   gearQaFrames.helper=canvas.toDataURL('image/png');
  if(feverFx&&feverFx.elapsed>=.18&&feverFx.elapsed<.75&&!gearQaFrames.fever)
@@ -34,7 +59,7 @@ success=function(){
 };
 function gearQaPrepare(){
  stopCatchShowcase(true);hideVirtualJoystick();hook=null;cast.active=false;cast.sinkActive=false;
- lureRecovery.active=false;feverFx=null;catchFx=null;escapeFx=null;octoGroggy=0;netCatchFx=null;captureCue=null;
+ lureRecovery.active=false;feverFx=null;catchFx=null;escapeFx=null;octoGroggy=0;clearNetCatchFx();captureCue=null;gearQaPitchMode='';gearQaPitchActors=[];
  introEntrance.active=false;save.fever.count=0;save.fever.ready=false;drag=false;
  save.gearOwned.net=['linen','gold'];save.gearEquipped.net='gold';save.gearLevels.net={linen:2,gold:10};
  save.gearOwned.helper=['crab','shrimp','jelly'];save.gearEquipped.helper='shrimp';save.gearLevels.helper={shrimp:10,jelly:7};
@@ -45,7 +70,8 @@ function gearQaFish(sp,x,y){var f=makeWildFish(sp,x,y,1,false,0);f.x=x;f.y=y;f.v
 function gearQaEligible(){return species.filter(sp=>sp.habitat===zone&&!sp.archivedVisualDuplicate&&!sp.specialCreature&&
  ['COMMON','NORMAL','UNCOMMON'].includes(sp.rarity)&&['SMALL','MEDIUM'].includes(fishVisualProfile(sp).category));}
 function gearQaCatch(kind){
- gearQaPrepare();var list=gearQaEligible();if(list.length<2)throw Error('need two eligible fish');
+ gearQaPrepare();if(kind==='net-base'){save.gearEquipped.helper='crab';window.octoSidekicksSelect('crab',time);persist()}
+ var list=gearQaEligible();if(list.length<2)throw Error('need two eligible fish');
  var main=gearQaFish(list[0],640,465),bonus=gearQaFish(list[1],kind==='no-candidate'?1120:690,470);
  var outsider=gearQaFish(list[0],1110,560);fish=[main,bonus,outsider];hum=[];bob.x=640;bob.y=465;
  var target=main,how='fish';if(kind==='boss'){target={id:22,x:640,y:465,vx:1,vy:0,phase:0,size:1.05};hum=[target];how='human'}
@@ -64,10 +90,48 @@ function gearQaFever(){
  return {delta:save.catches-c,gear:feverFx.gearId,radius:feverFx.radius,
   caught:feverFx.caught.map(f=>({id:f.sp.id,quantity:f.quantity,escape:f.willEscape}))};
 }
+function gearQaPitch(mode){
+ gearQaPrepare();gearQaPitchMode=mode;
+ var exhibit=mode==='exhibit',known=exhibit||mode==='aquarium'?aquariumKnownSpecies():gearQaEligible();
+ if(!known.length)throw Error('no real fish to pitch');
+ if(exhibit){
+  aquariumEnsureFish(time);
+  gearQaPitchActors=[];
+  for(var i=0;i<4;i++){
+   var a=aquariumMakeExhibitActor(time,[known[i%known.length]],true),vertical=i<2?-1:1,dir=i%2?-1:1;
+   // Choose actual exhibition sinusoid phase with required vertical derivative.
+   var best=0,bestScore=-Infinity;
+   for(var k=0;k<200;k++){var ph=k/200*Math.PI*2,rate=.55+(ph%3)*.08,score=vertical*Math.cos(time*rate+ph);if(score>bestScore){bestScore=score;best=ph}}
+   a.phase=best;a.sprite.phase=best;a.dir=dir;a.turnFrom=dir;a.speed=24;
+   a.x=180+i*280;a.baseY=i%2?490:435;a.y=a.baseY+Math.sin(time*(.55+(a.phase%3)*.08)+a.phase)*12;
+   a.nextStruggle=time+100;a._hfSwimPitch=0;a.qaExpect=vertical*dir;gearQaPitchActors.push(a);
+  }
+  aquariumFishActors=gearQaPitchActors.slice();aquariumFishSignature=known.map(sp=>sp.id).join('|');aquariumLastTime=time;
+ }else{
+  var list=[];
+  for(var i=0;i<4;i++){
+   var vertical=i<2?-1:1,dir=i%2?-1:1;
+   var a=gearQaFish(known[i%known.length],180+i*280,i%2?510:410);
+   a.dir=dir;a.vx=dir*30;a.vy=vertical*14;a.speed=32;a.homeY=a.y+vertical*64;
+   a.swimAmp=0;a.nextTurn=eco.t+100;a.nextDart=eco.t+100;a.swimMode='cruise';a._hfFacing=dir;a._hfTarget=dir;a._hfSwimPitch=0;
+   a.aquariumResident=mode==='aquarium';a.qaExpect=vertical*dir;list.push(a);
+  }
+  gearQaPitchActors=list;fish=list.slice();hum=[];bob.x=640;bob.y=310;
+ }
+}
+function gearQaPitchStatus(){
+ return gearQaPitchActors.map(function(a){
+  if(gearQaPitchMode==='exhibit')return {angle:fishRenderAngle(a,{sx:-aquariumTurnScale(a,time),tilt:0},1),expect:a.qaExpect,mouth:true,id:a.sp.id};
+  var m=fishMouthWeakspot(a,time);
+  return {angle:m?m.angle:0,expect:a.qaExpect,id:a.sp.id,mouth:!!m&&fishMouthOverlapsLure(a,{x:m.x,y:m.y},time)};
+ });
+}
 window.__gearQA={prepare:gearQaPrepare,catch:gearQaCatch,result:()=>gearQaResult,fever:gearQaFever,draws:()=>gearQaDraws.slice(),
  helper:(active)=>{gearQaPrepare();helperSupportKey=save.gearEquipped.helper;helperIncomeTimer=34.97;drag=active;return {coins:save.coins,payout:helperGearStats().coins};},
  helperState:()=>({coins:save.coins,timer:helperIncomeTimer,fx:helperSupportFx&&{coins:helperSupportFx.coins,id:helperSupportFx.id},active:helperFishingActive()}),
  frame:key=>gearQaFrames[key],
+ netStates:()=>gearQaNetStates,netDone:()=>!netCatchFx&&qaPerchCount>0&&qaDiverCount===0,
+ pitch:gearQaPitch,pitchStatus:gearQaPitchStatus,
  allOwned:()=>{gearQaPrepare();save.gearOwned.helper=['crab','shrimp','jelly','ray','octo','drone'];save.gearOwned.octopus=['baby','lagoon','spotted','gold','glow','king'];save.gearEquipped.helper='crab';save.gearEquipped.octopus='baby';persist();updateStats();},
  selection:()=>({helper:save.gearEquipped.helper,lure:save.gearEquipped.octopus,friend:window.octoSidekicksInfo()[0]}),
  clearDraws:()=>{gearQaDraws=[];},
@@ -121,9 +185,29 @@ async function verify(page,ready,panelFits){
  await page.waitForFunction(()=>window.__gearQA.draws().some(d=>d.asset==='net-gold.webp'));
  await snap('net-catch');await snapWorld('net');const draws=await page.evaluate(()=>window.__gearQA.draws());
  const netDraw=draws.find(d=>d.asset==='net-gold.webp'),helperDraw=draws.find(d=>d.path.includes('/helper-gear/shrimp.webp'));
- assert(netDraw&&netDraw.args[2]===140&&netDraw.args[3]===140);
+ assert(netDraw&&netDraw.args[2]===154&&netDraw.args[3]===154);
  assert(draws.some(d=>d.path.includes('/lure-gear/king.webp')&&d.args[6]===64),'selected lure must draw during actual live hook travel');
  assert(helperDraw&&helperDraw.args.length===8&&helperDraw.args[6]===132&&helperDraw.args[7]===132);assert(!draws.some(d=>d.asset==='helper-shrimp.webp'),'detached helper prop must not be rendered');await snap('helper-prop');
+ async function checkNetTimeline(id,fixture){
+  const phases=['anticipate','dive','capture','return','deliver'];
+  await page.waitForFunction(([i,p])=>p.every(q=>!!window.__gearQA.frame('net-'+i+'-'+q)),[id,phases],{timeout:15000});
+  const snapshots=await page.evaluate(()=>window.__gearQA.netStates());
+  for(const phase of phases){
+   const key='net-'+id+'-'+phase,s=snapshots[key];assert.equal(s.actor,fixture.bonusActor);assert.equal(s.species,fixture.bonusId);
+   assert.equal(s.diver,1);assert.equal(s.perch,0);assert.equal(s.fishDraw,1);assert.equal(s.friend.equippedId,id);
+   assert.equal(s.friend.state,'net-'+phase);
+   assert.equal(s.pose.carry,phase==='capture'||phase==='return');
+   if(phase==='capture'){assert.equal(s.pose.fishX,s.origin[0]);assert.equal(s.pose.fishY,s.origin[1]);}
+   await snapWorld(key);
+  }
+  await page.waitForFunction(()=>window.__gearQA.netDone(),null,{timeout:12000});
+ }
+ await checkNetTimeline('shrimp',fixture);
+ await page.setViewportSize({width:1536,height:864});
+ const [baseFixture,base]=await run('net-base');
+ assert.equal(base.caught-baseFixture.catches,2);assert(!base.actors.includes(baseFixture.bonusActor));
+ await checkNetTimeline('crab',baseFixture);
+ await page.setViewportSize({width:844,height:390});
  const [noCandidate,plain]=await run('no-candidate');assert.equal(plain.caught-noCandidate.catches,1);assert(!plain.net&&plain.actors.includes(noCandidate.bonusActor));
  const [boss,human]=await run('boss');assert.equal(human.caught-boss.catches,1);assert.equal(human.human['22'],(boss.human['22']||0)+1);assert(!human.net&&human.actors.includes(boss.bonusActor));
  const fever=await page.evaluate(()=>window.__gearQA.fever());assert.equal(fever.delta,2);assert.equal(fever.gear,'king');assert.equal(fever.radius,335);assert(fever.caught.every(f=>f.quantity===1&&!f.escape));
@@ -156,6 +240,17 @@ async function verify(page,ready,panelFits){
   assert(!await page.evaluate(()=>window.__gearQA.draws().some(d=>d.path.includes('/bait/red_lure_'))),'equipped variant must not draw starter red bait');
   await snap('equipment-'+lure+'-'+helper);
  }
+ // Real normal fishing + aquarium Play and exhibit render paths, actual
+ // movement update and mouth offsets, both left/right and up/down.
+ async function pitchProof(mode){
+  await page.evaluate(m=>window.__gearQA.pitch(m),mode);
+  await page.waitForFunction(m=>!!window.__gearQA.frame('pitch-'+m),mode,{timeout:15000});
+  await snapWorld('pitch-'+mode);await snap('pitch-'+mode+'-viewport');
+ }
+ await page.setViewportSize({width:844,height:390});await pitchProof('normal');
+ await page.click('#navTank');await ready();await page.click('#aquaPlay');await ready();
+ await page.setViewportSize({width:1536,height:864});await pitchProof('aquarium');
+ await page.click('#aquaPlay');await ready();await pitchProof('exhibit');
  console.log('PASS gear browser: 18 bitmaps, two real net catches, absent candidate, singular boss and Fever, active-only helper, correct gear art/tier, legacy saves and compact menus',JSON.stringify({netDraw,helperDraw,fever,paid:active.payout}));
 }
 module.exports={bridge,verify};
