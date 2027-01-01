@@ -248,9 +248,9 @@ async function verify(page,ready,panelFits){
   await snapWorld('pitch-'+mode);await snap('pitch-'+mode+'-viewport');
  }
  await page.setViewportSize({width:844,height:390});await pitchProof('normal');
- await page.click('#navTank');await ready();await page.click('#aquaPlay');await ready();
+ await page.click('#navTank');await ready();if(await page.locator('#aquaSaleReceipt.visible').count())await page.click('#aquaSaleClose');await page.click('#aquaPlay');await ready();
  await page.setViewportSize({width:1536,height:864});await pitchProof('aquarium');
- await page.click('#aquaPlay');await ready();await pitchProof('exhibit');
+ await page.click('#aquaPlay');await ready();if(await page.locator('#aquaSaleReceipt.visible').count())await page.click('#aquaSaleClose');await pitchProof('exhibit');
  console.log('PASS gear browser: 18 bitmaps, two real net catches, absent candidate, singular boss and Fever, active-only helper, correct gear art/tier, legacy saves and compact menus',JSON.stringify({netDraw,helperDraw,fever,paid:active.payout}));
 }
 module.exports={bridge,verify};
