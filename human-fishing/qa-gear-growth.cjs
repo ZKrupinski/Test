@@ -28,6 +28,15 @@ let baseCoins=save.coins;c.updateHelperSupport(.045);c.helperIncomeTimer=34.99;f
 c.drag=true;panel=true;c.updateHelperSupport(.045);assert.equal(save.coins,baseCoins);panel=false;tune=true;c.updateHelperSupport(.045);assert.equal(save.coins,baseCoins);tune=false;dom.hidden=true;c.updateHelperSupport(.045);assert.equal(save.coins,baseCoins);dom.hidden=false;c.view='shop';c.updateHelperSupport(.045);assert.equal(save.coins,baseCoins);
 c.view='fish';const paid=c.updateHelperSupport(.045);assert.equal(paid,c.helperGearStats().coins);assert.equal(save.coins-baseCoins,paid);assert.equal(signals.length,1);
 c.helperIncomeTimer=34.99;save.gearEquipped.helper='jelly';c.updateHelperSupport(.045);assert(c.helperIncomeTimer<.05);assert.equal(save.coins-baseCoins,paid);
+// Companion abilities preserve existing caps and affect actual fishing hooks.
+save.gearEquipped.helper='ray';c.time=100;rnd=0;
+assert(c.helperRescue({rarity:'RARE'}));assert(!c.helperRescue({rarity:'RARE'}));
+c.time=125;assert(!c.helperRescue({rarity:'MYTHIC'}));assert(c.helperRescue({rarity:'COMMON'}));
+save.gearEquipped.helper='crab';c.helperAbilityGear();save.gearEquipped.helper='ray';
+assert(!c.helperRescue({rarity:'COMMON'}),'switching equipment cannot reset rescue cooldown');
+save.gearEquipped.helper='octo';save.fever={ready:false};assert.deepEqual([c.helperFeverCharge(),c.helperFeverCharge(),c.helperFeverCharge(),c.helperFeverCharge()],[0,0,0,1]);
+save.fever.ready=true;assert.equal(c.helperFeverCharge(),0);save.fever.ready=false;c.aquariumFishingActive=true;assert.equal(c.helperFeverCharge(),0);c.aquariumFishingActive=false;
+save.gearEquipped.helper='drone';assert.equal(c.helperNetChance({chance:0}),0);assert.equal(c.helperNetChance({chance:.76}),.78);assert(c.helperNetChance({chance:.4})>.4);
 for(const [cat,list] of Object.entries(ids))for(const id of list){const bytes=fs.readFileSync(path.join(__dirname,'assets','gear',cat+'-'+id+'.webp'));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');}
 let fever=section('function activateOctoFever(){','// Keep line attached to stationary suction bait');assert.match(fever,/var n=1;/);assert.doesNotMatch(fever,/captured\?1\+\(net/);
 console.log('PASS gear growth: stable IDs/legacy ranks, roles/caps, actual net actor, absent candidate, roll failure, boss singular, aquarium sale, active-only helper, 18 WebP art, Fever singular.');
