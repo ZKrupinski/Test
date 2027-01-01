@@ -764,7 +764,7 @@ assert.match(script,/g\.scale\(pose\.sx,1\)/,
  'The facing and yaw must use the shared non-destructive sprite transform');
 assert.match(script,/a\.sprite\.vx=sourceFacing\*22/,
  'Aquarium must preserve source facing within the nested renderer');
-assert.match(script,/aquariumTurnScale\(a,now\)\*\(-sourceFacing\)/,
+assert.match(script,/var yawScale=aquariumTurnScale\(a,now\);[\s\S]*?ctx\.scale\(yawScale\*\(-sourceFacing\),1\)/,
  'Aquarium U-turn must adjust its mirror to match bitmap orientation');
 for(const sourceFacing of [-1,1])for(const swimFacing of [-1,1]){
  const mirrored=swimFacing!==sourceFacing;
