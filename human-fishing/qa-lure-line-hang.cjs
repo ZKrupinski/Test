@@ -60,6 +60,9 @@ for(let i=92;i<160;i++){
 const dBegin=source.indexOf('function drawRedLure(now,x,y,diameter){');
 const dEnd=source.indexOf('// Bait uses the already existing rod gear',dBegin);
 assert.ok(dBegin>0&&dEnd>dBegin);
+const gearBegin=source.indexOf('var lureGearArt={}'),gearEnd=source.indexOf('// Approved 8-frame',gearBegin);
+assert(gearBegin>0&&gearEnd>gearBegin);
+vm.runInContext(source.slice(gearBegin,gearEnd),env,{filename:'equipped-lure.js'});
 vm.runInContext(source.slice(dBegin,dEnd),env,{filename:'lure-draw.js'});
 assert.equal(env.drawRedLure(3,env.bob.x,env.bob.y,76),true);
 assert.deepEqual(recorded.translate,[env.bob.x+2.4,env.bob.y-1.5-76*.29],
@@ -67,6 +70,26 @@ assert.deepEqual(recorded.translate,[env.bob.x+2.4,env.bob.y-1.5-76*.29],
 assert.equal(recorded.rotate,env.lureHangState.angle,'The bait uses its eased pendulum angle');
 assert.equal(recorded.blit[5],-76/2,'Horizontal bait center must equal the string endpoint');
 assert.equal(recorded.blit[6],-76*.55+76*.29,'Head pivot must remain inside the painted sprite');
+// All actual selected gear atlases share the same upper eyelet pivot and
+// body render size. No selected gear can accidentally use the starter image.
+const newIds=['lagoon','spotted','gold','glow','king'];
+for(const [i,id] of newIds.entries()){
+ const sheet=env.lureGearArt[id]={ready:true,naturalWidth:1024,naturalHeight:768,id};
+ env.selectedGear=()=>({id,tier:i+1});
+ assert.equal(env.drawRedLure(3,env.bob.x,env.bob.y,76),true);
+ assert.equal(recorded.blit[0],sheet);
+ assert.deepEqual(recorded.translate,[env.bob.x+2.4,env.bob.y-1.5-76*.29]);
+ assert.equal(recorded.blit[5],-38);assert.equal(recorded.blit[6],-9.5);
+ assert.equal(recorded.blit[7],76);assert.equal(recorded.blit[8],76);
+}
+assert.equal(env.lureGearPose('idle',0,{action:'open'}),0);
+assert.equal(env.lureGearPose('swim',5,{action:'open'}),3);
+assert.equal(env.lureGearPose('up_swim',5,{action:'open'}),5);
+assert.equal(env.lureGearPose('down_swim',5,{action:'open'}),7);
+assert.equal(env.lureGearPose('suction',3,{action:'open'}),9);
+assert.equal(env.lureGearPose('idle',7,{action:'gulp'}),10);
+assert.equal(env.lureGearPose('idle',0,{action:'fail'}),11);
+env.selectedGear=()=>({id:'baby',tier:0});
 // Final active line renderer may not refer to the obsolete fish/head offset.
 const lineBegin=source.lastIndexOf('function drawLine(){');
 const lineEnd=source.indexOf('function drawBob(){',lineBegin);
