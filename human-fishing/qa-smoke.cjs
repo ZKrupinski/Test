@@ -1661,8 +1661,8 @@ console.log('PASS: hook-bait centered fishing, shrinking precision at high tiers
  assert.equal(pivotA.pivotY,weak.y);
  h.elapsed=.42;
  const pivotB=game.mouthRigStep(h,71.42,{x:weak.x-190,y:weak.y-116});
- assert.ok(Math.abs(pivotB.angle)>0.04,
-  'Fish body must visibly rotate away from horizontal as the lure is reeled');
+ assert.ok(Math.abs(pivotB.angle-pivotA.angle)>0.04,
+  'Fish body must visibly rotate away from its initial pitched swimming pose as the lure is reeled');
  assert.ok(Math.abs(pivotB.angle)<=2.15,
   'Physical fish swing must remain bounded under fast lure acceleration');
  // Mouth remains invariant under the entire fish rigid transform:
