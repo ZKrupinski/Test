@@ -768,7 +768,7 @@ header nav button.active{border:2px solid #ffdb8c;background:linear-gradient(#ff
 <script src="./fish-expansion-catalog-011.js?v=20261109-batch011-six"></script>
 <script src="./assets/fish-expansion-012/ready.js?v=20261109-user-six"></script>
 <script src="./fish-expansion-catalog-012.js?v=20261109-user-six"></script>
-<script src="./assets/octopus/octopus-sidekicks.js?v=9-clean-sprite-frames"></script>
+<script src="./assets/octopus/octopus-sidekicks.js?v=10-equipped-companion"></script>
 <script src="./assets/humans/ready.js?v=20261110-baby-v1"></script>
 <script src="./assets/humans/sisters-ready.js?v=20261112-sisters-v1"></script>
 <script src="./assets/humans/male-concepts/ready.js?v=20261112-male17-swim-v1"></script>
@@ -2597,12 +2597,12 @@ var gearCatalog={
  ['gold','황금 수집망','넓은 범위 · 높은 진주 보너스',1520,'#ffd17e'],
  ['quantum','위상 어망','넓은 범위와 높은 추가 포획률',2950,'#cd99ef']],
  helper:[
- ['crab','새싹 응원단','빨간 문어의 기본 응원 · 강화로 지원 시작',0,'#ffb98d'],
- ['shrimp','리듬 응원단','릴 당기기 시간 단축 특화',120,'#ff9db3'],
- ['jelly','반짝 응원단','활동 중 진주 지원 특화',300,'#a6eaff'],
- ['ray','열혈 응원단','릴과 진주 균형 지원',700,'#7fc9dc'],
- ['octo','베테랑 응원단','릴 당기기와 진주 보조 강화',1350,'#e2a3f5'],
- ['drone','전설 응원단','최상위 릴 및 진주 지원',2700,'#ffe2a1']],
+ ['crab','꼬마 탐험대장','일반어 입질 반응 시간 +0.08초',0,'#ffb98d'],
+ ['shrimp','리듬 운동문어','입질 때 리듬 응원 · 릴 시간 단축 특화',120,'#ff9db3'],
+ ['jelly','진주 수집문어','35초 낚시 활동마다 진주를 수집',300,'#a6eaff'],
+ ['ray','구조대 문어','일반~희귀어 탈출 위기에서 가끔 구조',700,'#7fc9dc'],
+ ['octo','베테랑 문어','일반 낚시 성공 4회마다 피버 +1칸',1350,'#e2a3f5'],
+ ['drone','황금 기계문어','강화 어망의 추가 포획 확률 보조',2700,'#ffe2a1']],
  octopus:[
  ['baby','아기 산호문어','작지만 빠른 기본 촉수',0,'#f4a39e'],
  ['lagoon','청록 바다문어','더 커진 촉수 반경',230,'#63d2d2'],
@@ -2646,7 +2646,7 @@ function baitSpritePosition(tier){
  return (clamp(tier,0,9)*100/9).toFixed(4)+'% 50%';
 }
 var gearIcons={rod:'🎣',bait:'🪱',net:'🕸️',helper:'🦑',octopus:'🐙'};
-var gearCategoryNames={rod:'낚싯대',bait:'미끼',net:'어망',helper:'응원단',octopus:'피버 문어'};
+var gearCategoryNames={rod:'낚싯대',bait:'미끼',net:'어망',helper:'응원단',octopus:'미끼 문어'};
 Object.keys(gearCatalog).forEach(function(cat){
  save.gearOwned[cat]=Array.isArray(save.gearOwned[cat])?save.gearOwned[cat]:[gearCatalog[cat][0][0]];
  save.gearLevels[cat]=save.gearLevels[cat]&&typeof save.gearLevels[cat]==='object'?save.gearLevels[cat]:{};
@@ -2750,7 +2750,7 @@ function gearDescription(cat,item,lv){
  if(cat==='bait')return baitTraitPreview(item,lv);
  if(cat==='net')return item.desc+' · 주변 소·중형 일반·고급어 1마리';
  if(cat==='helper')return item.desc+' · 실제 낚시 활동 35초마다 지원';
- if(cat==='octopus')return item.desc+' · 피버에서만 범위·조기 발동 강화';
+ if(cat==='octopus')return item.desc+' · 장착 외형 변경 · 피버 범위·조기 발동 강화';
  return item.desc;
 }
 function equipmentIconMarkup(cat,item){
@@ -2791,7 +2791,16 @@ function renderEquipment(){
  document.querySelectorAll('[data-loadout]').forEach(function(b){b.onclick=function(){
   var cat=equipmentCategory,item=equipmentItem(cat,this.dataset.gearId),action=this.dataset.loadout;
   if(!item||!save.gearOwned[cat].includes(item.id))return;
-  if(action==='equip'){if(save.gearEquipped[cat]===item.id)return;save.gearEquipped[cat]=item.id;}
+  if(action==='equip'){
+   if(save.gearEquipped[cat]===item.id)return;
+   var loading=cat==='octopus'?lureGearImage(item.id):cat==='helper'&&window.octoSidekicksLoad?window.octoSidekicksLoad(item.id):null;
+   if(loading&&!loading.ready&&typeof loading.decode==='function'){
+    var button=this;button.disabled=true;button.textContent='로딩 중';
+    loading.decode().then(function(){loading.ready=true;if(button.isConnected){button.disabled=false;button.click()}}).catch(function(){if(button.isConnected)renderEquipment()});
+    return;
+   }
+   save.gearEquipped[cat]=item.id;
+  }
   else if(action==='upgrade'){
    if(gearLevel(cat,item.id)>=10)return;
    var cost=gearPrice(cat,item);if(save.coins<cost)return;
@@ -2799,7 +2808,8 @@ function renderEquipment(){
   }else return;
   persist();updateStats();playFoley(action==='equip'?'equip':'upgrade');
   if(cat==='bait'){buildFish();buildHum()}
-  if(cat==='octopus')updateFeverHud();
+  if(cat==='octopus'){lureGearImage(item.id);updateFeverHud()}
+  if(cat==='helper'&&window.octoSidekicksSelect)window.octoSidekicksSelect(selectedGear('helper').id,time);
 
   renderEquipment();
  }});
@@ -2877,6 +2887,32 @@ function netBonusCandidate(primary,originX,originY,radius){
  });return best;
 }
 var netCatchFx=null,helperSupportFx=null,helperSupportKey=null;
+var helperAbilityState={key:null,catchCount:0,rescueAt:-100};
+function helperAbilityGear(){
+ var g=selectedGear('helper');
+ if(helperAbilityState.key!==g.id)helperAbilityState={key:g.id,catchCount:0,rescueAt:helperAbilityState.rescueAt};
+ return g;
+}
+function helperAbilityPulse(id){
+ if(window.octoSidekicksSignal)window.octoSidekicksSignal('ability',time,{id:id});
+}
+function helperRescue(target){
+ var g=helperAbilityGear();if(g.id!=='ray'||!target||!['COMMON','NORMAL','UNCOMMON','RARE'].includes(target.rarity)||time-helperAbilityState.rescueAt<22)return false;
+ helperAbilityState.rescueAt=time;
+ return Math.random()<Math.min(.20,.08+helperGearStats(g).power*.005);
+}
+function helperFeverCharge(){
+ var g=helperAbilityGear();
+ if(g.id!=='octo'||aquariumFishingActive||!save.fever||save.fever.ready)return 0;
+ helperAbilityState.catchCount++;
+ if(helperAbilityState.catchCount<4)return 0;
+ helperAbilityState.catchCount=0;
+ helperAbilityPulse('octo');return 1;
+}
+function helperNetChance(net){
+ var g=helperAbilityGear();
+ return g.id==='drone'&&net.chance>0?Math.min(.78,net.chance+.03+helperGearStats(g).power*.002):net.chance;
+}
 function beginNetCatchFx(actor,gear){netCatchFx={actor:Object.assign({},actor),x:actor.x,y:actor.y,start:time,id:gear.id};}
 function drawNetCatchFx(){
  var fx=netCatchFx;if(!fx)return;
@@ -2905,17 +2941,15 @@ function updateHelperSupport(dt){
  helperIncomeTimer+=Math.max(0,Math.min(dt,.045));if(helperIncomeTimer<h.interval)return 0;
  helperIncomeTimer-=h.interval;save.coins+=h.coins;persist();updateStats();helperSupportFx={start:time,coins:h.coins,id:g.id};
  if(window.octoSidekicksSupport)window.octoSidekicksSupport(time,h.power);
+ if(g.id==='jelly')helperAbilityPulse('jelly');
  playFoley('helperIncome',.72);return h.coins;
 }
 function drawEquippedHelper(){
- var g=selectedGear('helper'),art=gearVisualImage('helper',g.id);
- // Beside the original red cheering octopus, same entrance/footline.
- var fx=helperSupportFx,age=fx?time-fx.start:2,active=fx&&fx.id===g.id&&age>=0&&age<1.05;
- var bounce=active?Math.sin(Math.PI*clamp(age/.55,0,1))*8:0;
- if(art&&art.ready)ctx.drawImage(art,145,204-bounce,62,62);
- if(active){ctx.save();ctx.globalAlpha=1-clamp((age-.72)/.33,0,1);ctx.textAlign='center';ctx.font='900 25px system-ui';
-  ctx.lineWidth=4;ctx.strokeStyle='#16374a';ctx.fillStyle='#ffe5a1';var y=192-age*25,label='◈ +'+fx.coins;
-  ctx.strokeText(label,176,y);ctx.fillText(label,176,y);ctx.restore();}
+ // The companion director draws the selected character; only pearl feedback here.
+ var g=selectedGear('helper'),fx=helperSupportFx,age=fx?time-fx.start:2;
+ if(fx&&fx.id===g.id&&age>=0&&age<1.05){ctx.save();ctx.globalAlpha=1-clamp((age-.72)/.33,0,1);ctx.textAlign='center';ctx.font='900 25px system-ui';
+  ctx.lineWidth=4;ctx.strokeStyle='#16374a';ctx.fillStyle='#ffe5a1';var y=108-age*25,label='◈ +'+fx.coins;
+  ctx.strokeText(label,260,y);ctx.fillText(label,260,y);ctx.restore();}
 }
 // The last-declared nearest() is the LIVE function. Do not restore the
 // old radius-based fish body proximity hook: only mouth overlap counts.
@@ -2928,7 +2962,7 @@ function success(){
  if(!human&&n.chance>0){
   var candidate=netBonusCandidate(o,Number.isFinite(hook.originX)?hook.originX:hook.startX,
    Number.isFinite(hook.originY)?hook.originY:hook.startY,n.radius);
-  if(candidate&&Math.random()<n.chance)extra=candidate;
+  if(candidate){var roll=Math.random(),bonusChance=helperNetChance(n);if(roll<bonusChance){extra=candidate;if(roll>=n.chance)helperAbilityPulse('drone')}}
  }
  var aquariumSale=aquariumFishingActive&&!human;
  if(!aquariumSale){owned[id]=(owned[id]||0)+1;recordBookDiscovery(human?'human':'fish',id,fresh);}
@@ -2946,7 +2980,7 @@ function success(){
   var prize=catchShowcaseFish(extra.sp,1,extraFresh,aquariumSale);prize.netBonus=true;prizes.push(prize);beginNetCatchFx(extra,gear);
  }
  save.coins+=reward;save.catches+=extra?2:1;
- if(!human)recordFeverCapture(extra?2:1);
+ if(!human){var supportCharge=helperFeverCharge();recordFeverCapture(extra?2:1,supportCharge)}
  if(!aquariumSale&&human&&save.humanPlaced.length===0)save.humanPlaced.push(id);
  if(!aquariumSale&&!human&&save.placed.length===0)save.placed.push(id);
  persist();updateStats();spawnParticles(645,290,extra?50:32,'gold');showCatchShowcase(prizes,false);
@@ -2970,11 +3004,12 @@ function advanceIntroEntrance(dt){
  // illustrated assets can appear on the very same frame.
  if(!introEntrance.visualReady){
   var heroIntroImage=playerOctoAtlas.swim;
+  if(window.octoSidekicksSelect)window.octoSidekicksSelect(selectedGear('helper').id,time);
   var redIntroReady=window.octoSidekicksIntroReady&&window.octoSidekicksIntroReady();
   // All rod-end sprites must be ready before the first visible entrance
   // frame. This prevents a later lure pop when casting starts.
   var introRod=rodBitmapSprites[selectedGear('rod').id];
-  var introLure=polishedRedLureArt.idle;
+  var introLure=selectedGear('octopus').id==='baby'?polishedRedLureArt.idle:lureGearImage(selectedGear('octopus').id);
   if(!heroIntroImage||!heroIntroImage.ready||!redIntroReady||
      !introRod||!introRod.ready||!introLure||!introLure.ready||
      !hangingBaitAtlas||!hangingBaitAtlas.ready)return;
@@ -4241,6 +4276,7 @@ function checkBaitWeakspot(){
    if(captureCue||a.captureContactSpent)return;
    a.captureContactSpent=true;
    var duration=captureWindowSeconds(a,group.kind);
+   if(group.kind==='fish'&&selectedGear('helper').id==='crab'&&['COMMON','NORMAL','UNCOMMON'].includes(a.sp.rarity)){duration+=.08;helperAbilityPulse('crab')}
    captureCue={obj:a,kind:group.kind,start:time,until:time+duration,
     x:tip.x,y:tip.y,pose:Object.assign({},a)};
    vibrationPulse('weakspot');playFoley('captureLock');
@@ -4562,6 +4598,7 @@ function tick(stamp){
   // Fever bait and vortex share normal bait depth; captured fish render last.
   // Feed the actual fishing state to the illustrated companion animation mixer.
   // This runs before rendering, so bites, lure moves and fever feel immediate.
+  if(window.octoSidekicksSelect)window.octoSidekicksSelect(selectedGear('helper').id,time);
   if(window.octoSidekicksObserve){
    var lureActive=view==='fish'&&!cast.active&&!hook&&!feverFx&&
      !!(drag||dragQualified||(joystick.active&&joystick.engaged));
@@ -5113,6 +5150,7 @@ function startEarlyFeverReveal(count){
  setTimeout(next,100);
 }
 function resetFeverForStage(){
+ helperAbilityState={key:null,catchCount:0,rescueAt:-100};
  feverEarlyReveal=null;save.fever.count=0;save.fever.ready=false;if(typeof evolutionResetAttempt==='function')evolutionResetAttempt();
  perfectFeverRun.clean=true;perfectFeverRun.successfulCasts=0;
  persist();updateFeverHud();
@@ -5134,13 +5172,14 @@ function updateFeverHud(){
  $('feverDetail').textContent=ready?'변신 준비! 터치 후 손을 떼면 반경 '+v.radius+'px 광역 포획':
  '포획 '+Math.max(0,6-q.count)+'회 남음 · 6회 확정 / 3회부터 조기 발동 '+Math.round(v.chance*100)+'%';
 }
-function recordFeverCapture(qty){
+function recordFeverCapture(qty,helperBonus){
  if(save.fever.ready)return;
  perfectFeverRun.successfulCasts++;
  var gained=Math.max(1,Math.floor(Number(qty)||1)),special=baitTrait();
  // The forbidden bait adds one earned Fever charge every few catches.
  if(special.type==='feverCharge'&&save.catches>0&&
     Math.floor(save.catches/special.chargeEvery)>Math.floor(Math.max(0,save.catches-gained)/special.chargeEvery))gained++;
+ gained+=helperBonus||0;
  save.fever.count=Math.min(6,save.fever.count+gained);
  save.fever.total+=gained;
  var gear=selectedGear('octopus'),lv=gearLevel('octopus',gear.id),q=octoStats(gear.tier,lv);
@@ -6600,6 +6639,8 @@ release=function(){
   hook.willEscape=Math.random()>chance;
   var grip=evolutionActive('grip');
   if(!h&&hook.willEscape&&grip&&Math.random()<grip*.04){hook.willEscape=false;evolutionPulse('grip')}
+  if(!h&&hook.willEscape&&helperRescue(target)){hook.willEscape=false;helperAbilityPulse('ray')}
+  if(selectedGear('helper').id==='shrimp'&&helperReelReduction()>0)helperAbilityPulse('shrimp');
   hook.escapeAt=.85+rnd(0,.065);
   if(hook.willEscape){
    $('hintTitle').textContent='격렬한 저항! 줄이 끊어질 듯 흔들려요';
@@ -6643,6 +6684,33 @@ function octoSprite(tier,frame,folding){
 // 3 independent 4x4 sheets (16 frames each), separate from the purple player
 // and the two cheering sidekicks. The original drawings are not regenerated.
 var redLureAtlas={},redLureReaction=null;
+// Every equipped model uses one preloaded illustrated 4x3 action atlas.
+var lureGearArt={};
+function lureGearImage(id){
+ if(id==='baby')return typeof polishedRedLureArt==='undefined'?null:polishedRedLureArt.idle;
+ if(lureGearArt[id])return lureGearArt[id];if(typeof Image==='undefined')return null;
+ var im=new Image();im.ready=false;im.decoding='async';
+ im.onload=function(){im.ready=true};im.onerror=function(){im.ready=false;im.failed=true};
+ im.src='./assets/octopus/lure-gear/'+id+'.webp?v=20270101-character';lureGearArt[id]=im;return im;
+}
+function drawGearLure(id,cel,x,y,d,angle,mirror){
+ if(id==='baby')return false;
+ var im=lureGearImage(id);if(!im||!im.ready)return true;
+ var cw=im.naturalWidth/4,ch=im.naturalHeight/3;
+ if(!cw||!ch)return true;
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ if(mirror)ctx.scale(-1,1);
+ ctx.drawImage(im,(cel%4)*cw,Math.floor(cel/4)*ch,cw,ch,-d*.5,-d*.125,d,d);
+ ctx.restore();return true;
+}
+function lureGearPose(mode,frame,pose){
+ if(pose.action==='fail')return 11;
+ if(pose.action==='gulp')return frame<4?9:10;
+ if(mode==='suction')return frame<2?8:frame<6?9:10;
+ var base={idle:0,swim:2,back_swim:2,up_swim:4,down_swim:6}[mode]||0;
+ return base+(frame<4?0:1);
+}
+
 // Approved 8-frame / 4x2 transparent PNG sheets, individually cleaned of
 // generated debris and NEVER containing a painted fishing line.
 var polishedRedLureArt={};
@@ -6732,6 +6800,9 @@ function polishedLureEyelet(mode,frame){
    return point;
 }
 function drawFeverMouthSprite(fx,reel){
+ var frameGear=feverPolishedMouthFrame(fx),selected=fx.gearId||selectedGear('octopus').id;
+ var hitGear=vibrationOffset('lure'),depthGear=lureHeadPivotDepth();
+ if(drawGearLure(selected,frameGear<2?8:frameGear<6?9:10,reel.x+hitGear.x,reel.y-depthGear+hitGear.y,88,lureHangState.angle,false))return true;
  var polished=polishedRedLureArt.suction;
  if(polished&&polished.ready){
   var frame=feverPolishedMouthFrame(fx),cellW=polished.naturalWidth/4,
@@ -7191,6 +7262,9 @@ function drawRedLure(now,x,y,diameter){
   }else frame=Math.floor(now*6)%8;
  var painted=typeof polishedRedLureArt==='undefined'?null:polishedRedLureArt[mode],
   d=Math.max(48,diameter||76);
+ var selected=selectedGear('octopus').id,hitGear=vibrationOffset('lure'),depthGear=lureHeadPivotDepth();
+ var anchorGear={x:x+hitGear.x,y:y-depthGear+hitGear.y},angleGear=updateLureHang(now,rodTip(now),anchorGear);
+ if(drawGearLure(selected,lureGearPose(mode,frame,pose),anchorGear.x,anchorGear.y,d,angleGear,mode==='back_swim'))return true;
  if(painted&&painted.ready){
   var cellW=painted.naturalWidth/4,cellH=painted.naturalHeight/2,
    hit=vibrationOffset('lure'),depth=lureHeadPivotDepth(),
@@ -7972,6 +8046,9 @@ updateStats();setMode('fish');
 // Queue every deferred action before opening the resource gate.
 loadRemainingPlayerAtlases();
 warmGearArt();
+gearCatalog.octopus.forEach(function(g){lureGearImage(g[0])});
+if(window.octoSidekicksLoad)gearCatalog.helper.forEach(function(g){window.octoSidekicksLoad(g[0])});
+if(window.octoSidekicksSelect)window.octoSidekicksSelect(selectedGear('helper').id,time);
 if(window.octoSidekicksStartFullLoad)window.octoSidekicksStartFullLoad();
 if(window.HumanFishingArt)window.HumanFishingArt.primeHabitat(zone,species);
 function beginLoadedGame(){
